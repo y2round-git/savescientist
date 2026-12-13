@@ -1,0 +1,5517 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>흑표범(블랙팬서) AI 구조 작전 - 열대 우림 센서 게임</title>
+  <style>
+    :root {
+      --bg-deep: #0b1f17;
+      --bg-panel: #122d22;
+      --bg-card: #193b2d;
+      --border-soft: rgba(114, 239, 179, 0.22);
+      --accent-green: #38e59d;
+      --accent-amber: #ffca3a;
+      --accent-cyan: #38d9ff;
+      --accent-red: #ff595e;
+      --text-main: #f1fbf5;
+      --text-sub: #a9d1be;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(56, 229, 157, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(56, 217, 255, 0.12), transparent 35%),
+        linear-gradient(180deg, #091a13 0%, #0e261c 55%, #07140f 100%);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 14px;
+    }
+
+    .game-shell {
+      width: 100%;
+      max-width: 1180px;
+      background: rgba(14, 36, 27, 0.92);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      padding: 12px 16px 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    /* 상단 헤더 */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #1b4d37, #0d2b1e);
+      border: 1.5px solid rgba(56, 229, 157, 0.45);
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+      box-shadow: 0 4px 14px rgba(56, 229, 157, 0.2);
+    }
+
+    .title-text h1 {
+      margin: 0;
+      font-size: 1.12rem;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .title-text p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    /* 미션 전환 탭 */
+    .mission-tabs {
+      display: inline-flex;
+      background: rgba(7, 22, 16, 0.78);
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .mission-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-sub);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .mission-tab:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .mission-tab.active {
+      background: linear-gradient(135deg, #27d98b, #129c64);
+      color: #042416;
+      box-shadow: 0 3px 10px rgba(56, 229, 157, 0.35);
+    }
+
+    .mission-tab.active.parrot-tab {
+      background: linear-gradient(135deg, #38d9ff, #0ea5e9);
+      color: #032030;
+      box-shadow: 0 3px 10px rgba(56, 217, 255, 0.4);
+    }
+
+    /* AI 학습 진행 카드 */
+    .ai-progress-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 5px 11px;
+    }
+
+    .ai-label {
+      font-size: 0.76rem;
+      color: var(--text-sub);
+      font-weight: 700;
+    }
+
+    .ai-slots {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .ai-slot {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      display: grid;
+      place-items: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.35);
+      transition: all 0.35s ease;
+    }
+
+    .ai-slot.filled {
+      background: linear-gradient(135deg, #27d98b, #0fa36b);
+      border-color: #93ffd0;
+      color: #052618;
+      box-shadow: 0 0 14px rgba(56, 229, 157, 0.55);
+      transform: scale(1.06);
+    }
+
+    .ai-slot.ai-done {
+      background: linear-gradient(135deg, #38d9ff, #008cff);
+      border-color: #b7f1ff;
+      color: #022036;
+      box-shadow: 0 0 16px rgba(56, 217, 255, 0.7);
+    }
+
+    .icon-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn:hover {
+      background: #23513e;
+      border-color: rgba(56, 229, 157, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: translateY(0);
+    }
+
+    /* 상태 알림 바 */
+    .status-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 14px;
+      border-radius: 12px;
+      background: rgba(11, 29, 21, 0.9);
+      border: 1px solid rgba(56, 229, 157, 0.25);
+      margin-bottom: 8px;
+      min-height: 38px;
+      transition: all 0.25s ease;
+    }
+
+    .status-banner.sensor-lit {
+      background: rgba(65, 50, 12, 0.75);
+      border-color: rgba(255, 202, 58, 0.75);
+      box-shadow: 0 0 18px rgba(255, 202, 58, 0.22);
+    }
+
+    .status-banner.ai-mode {
+      background: rgba(10, 48, 68, 0.85);
+      border-color: rgba(56, 217, 255, 0.85);
+      box-shadow: 0 0 22px rgba(56, 217, 255, 0.3);
+    }
+
+    .status-banner.danger {
+      background: rgba(110, 16, 24, 0.9);
+      border-color: rgba(255, 89, 94, 0.95);
+      box-shadow: 0 0 24px rgba(255, 89, 94, 0.45);
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green);
+      flex-shrink: 0;
+    }
+
+    .status-banner.sensor-lit .status-dot {
+      background: var(--accent-amber);
+      box-shadow: 0 0 10px var(--accent-amber);
+      animation: pulseDot 0.8s infinite alternate;
+    }
+
+    .status-banner.ai-mode .status-dot {
+      background: var(--accent-cyan);
+      box-shadow: 0 0 12px var(--accent-cyan);
+      animation: pulseDot 0.6s infinite alternate;
+    }
+
+    .status-banner.danger .status-dot {
+      background: var(--accent-red);
+      box-shadow: 0 0 14px var(--accent-red);
+      animation: pulseDot 0.35s infinite alternate;
+    }
+
+    @keyframes pulseDot {
+      from { transform: scale(0.9); opacity: 0.7; }
+      to { transform: scale(1.35); opacity: 1; }
+    }
+
+    .status-meta {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .loc-chip {
+      background: rgba(56, 229, 157, 0.16);
+      border: 1px solid rgba(56, 229, 157, 0.45);
+      color: #9effd5;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.75rem;
+    }
+
+    /* AI 학습 성공 전용 배너 (캔버스 바깥 상단에 배치 → 화면을 전혀 가리지 않음!) */
+    .ai-top-celebration {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 10px 18px;
+      margin-bottom: 8px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(6, 46, 68, 0.96), rgba(10, 70, 56, 0.96));
+      border: 2px solid var(--accent-cyan);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 22px rgba(56, 217, 255, 0.32);
+      animation: slideDownFade 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ai-top-celebration.show {
+      display: flex;
+    }
+
+    @keyframes slideDownFade {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .ai-cel-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ai-cel-title {
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: #6ce8ff;
+      text-shadow: 0 0 12px rgba(56, 217, 255, 0.55);
+    }
+
+    .ai-cel-sub {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .ai-cel-note {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #9ef8d5;
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid rgba(158, 248, 213, 0.3);
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    /* 캔버스 무대: PC 와이드 16:9 비율! */
+    .stage-outer {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: min(100%, calc(66vh * 16 / 9));
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid rgba(90, 220, 160, 0.3);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.45), 0 10px 28px rgba(0, 0, 0, 0.4);
+      background: #133926;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* 모달 오버레이 (게임 종료 등) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: rgba(5, 18, 12, 0.76);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(92%, 520px);
+      background: linear-gradient(160deg, #153829 0%, #0d241b 100%);
+      border: 1.5px solid rgba(86, 240, 174, 0.45);
+      border-radius: 20px;
+      padding: 22px 24px 20px;
+      text-align: center;
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.65);
+      animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-card.ai-theme {
+      background: linear-gradient(160deg, #0d3247 0%, #0c2c24 100%);
+      border-color: rgba(56, 217, 255, 0.75);
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.65), 0 0 36px rgba(56, 217, 255, 0.25);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92) translateY(10px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .modal-emoji {
+      font-size: 2.4rem;
+      margin-bottom: 6px;
+      line-height: 1;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 6px;
+      font-size: 1.44rem;
+      color: #ffffff;
+    }
+
+    .modal-card.ai-theme h2 {
+      color: #70eaff;
+      text-shadow: 0 0 16px rgba(56, 217, 255, 0.45);
+    }
+
+    .modal-highlight {
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: #a6ffda;
+      margin: 4px 0 12px;
+    }
+
+    .modal-desc {
+      margin: 0 auto 14px;
+      font-size: 0.87rem;
+      line-height: 1.55;
+      color: #cbe7d9;
+      text-align: left;
+      background: rgba(0, 0, 0, 0.22);
+      border-radius: 12px;
+      padding: 11px 14px;
+      list-style: none;
+    }
+
+    .modal-desc li {
+      margin-bottom: 5px;
+    }
+
+    .modal-desc li:last-child {
+      margin-bottom: 0;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 10px 0 16px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      color: #e4fff3;
+    }
+
+    .stat-pill strong {
+      color: var(--accent-amber);
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #2fe094, #14a66a);
+      color: #052617;
+      border: none;
+      border-radius: 14px;
+      padding: 11px 26px;
+      font-size: 0.96rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(47, 224, 148, 0.35);
+      transition: all 0.18s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(47, 224, 148, 0.5);
+    }
+
+    .primary-btn:active {
+      transform: translateY(0);
+    }
+
+    .modal-btn-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .secondary-btn {
+      background: rgba(255, 255, 255, 0.09);
+      color: #dff8eb;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 13px;
+      padding: 10px 18px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(114, 239, 179, 0.55);
+      transform: translateY(-1px);
+    }
+
+    /* 미션 2 드론 가속도 계기판 & 방향 패드 */
+    .drone-telemetry {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .speed-dial {
+      min-width: 78px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: rgba(6, 24, 34, 0.85);
+      border: 1.5px solid rgba(56, 217, 255, 0.45);
+      text-align: center;
+    }
+
+    .speed-dial strong {
+      display: block;
+      font-size: 1.05rem;
+      color: #6ce8ff;
+      line-height: 1.1;
+    }
+
+    .speed-dial span {
+      font-size: 0.68rem;
+      color: #9ed9e8;
+      font-weight: 700;
+    }
+
+    .accel-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 145px;
+    }
+
+    .accel-label {
+      font-size: 0.74rem;
+      color: var(--text-sub);
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+    }
+
+    .accel-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .accel-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38e59d, #38d9ff, #ffca3a);
+      transition: width 0.06s linear;
+    }
+
+    .dpad-inline {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dpad-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1b4d3e, #12362c);
+      border: 1.5px solid rgba(56, 217, 255, 0.45);
+      color: #e6fbff;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.12s ease;
+    }
+
+    .dpad-btn:hover,
+    .dpad-btn.pressed {
+      background: linear-gradient(135deg, #38d9ff, #0ea5e9);
+      color: #032030;
+      transform: scale(1.06);
+      box-shadow: 0 0 12px rgba(56, 217, 255, 0.5);
+    }
+
+    /* 하단 컨트롤 바 */
+    .control-bar {
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .arrow-control-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sensor-readout {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dir-preview {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(7, 22, 16, 0.8);
+      border: 2px solid rgba(56, 229, 157, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.05;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .dir-preview.active {
+      border-color: var(--accent-amber);
+      background: rgba(255, 202, 58, 0.14);
+      box-shadow: 0 0 16px rgba(255, 202, 58, 0.25);
+    }
+
+    .dir-preview .sym {
+      font-size: 1.32rem;
+      font-weight: 900;
+      color: var(--accent-amber);
+    }
+
+    .dir-preview .lbl {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .sensor-info-text {
+      font-size: 0.8rem;
+      line-height: 1.35;
+    }
+
+    .sensor-info-text strong {
+      display: block;
+      font-size: 0.88rem;
+      color: #ffffff;
+    }
+
+    .sensor-info-text span {
+      color: var(--text-sub);
+    }
+
+    .cycle-arrow-btn {
+      background: linear-gradient(135deg, #ffca3a, #ff9f1c);
+      color: #241600;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(255, 185, 42, 0.35);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.2;
+    }
+
+    .cycle-arrow-btn small {
+      font-size: 0.68rem;
+      font-weight: 800;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    .cycle-arrow-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 9px 22px rgba(255, 185, 42, 0.5);
+    }
+
+    .cycle-arrow-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .cycle-arrow-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .guide-card {
+      background: rgba(18, 45, 34, 0.75);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 8px 13px;
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .guide-card b {
+      color: #e6fff3;
+    }
+
+    /* 오프닝 스토리 컷신 오버레이 (16:9 와이드) */
+    .intro-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      background: #0b2419;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .intro-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #introCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .intro-top-bar {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      right: 16px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .intro-badge {
+      background: rgba(8, 28, 20, 0.84);
+      border: 1px solid rgba(86, 240, 174, 0.45);
+      color: #a6ffda;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      backdrop-filter: blur(4px);
+    }
+
+    .intro-skip-btn {
+      pointer-events: auto;
+      background: rgba(10, 28, 22, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #e4f7ee;
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .intro-skip-btn:hover {
+      background: rgba(45, 95, 72, 0.92);
+      border-color: #72efb3;
+    }
+
+    .dialogue-box {
+      position: relative;
+      z-index: 3;
+      margin: 0 18px 14px;
+      background: linear-gradient(160deg, rgba(10, 30, 22, 0.94), rgba(7, 22, 17, 0.96));
+      border: 2px solid rgba(86, 240, 174, 0.55);
+      border-radius: 16px;
+      padding: 12px 18px 11px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+      transition: border-color 0.25s ease;
+    }
+
+    .dialogue-box.speaker-ai {
+      border-color: rgba(56, 217, 255, 0.78);
+      background: linear-gradient(160deg, rgba(8, 30, 44, 0.95), rgba(7, 22, 30, 0.96));
+    }
+
+    .dialogue-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .speaker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      background: rgba(56, 229, 157, 0.2);
+      border: 1px solid rgba(56, 229, 157, 0.55);
+      color: #8fffd0;
+    }
+
+    .dialogue-box.speaker-ai .speaker-pill {
+      background: rgba(56, 217, 255, 0.2);
+      border-color: rgba(56, 217, 255, 0.65);
+      color: #82eeff;
+    }
+
+    .scene-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .scene-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      transition: all 0.25s ease;
+    }
+
+    .scene-dot.active {
+      width: 20px;
+      border-radius: 999px;
+      background: var(--accent-amber);
+    }
+
+    .dialogue-text {
+      min-height: 46px;
+      font-size: 0.95rem;
+      line-height: 1.52;
+      color: #f4fff9;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .dialogue-footer {
+      margin-top: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .dialogue-hint {
+      font-size: 0.74rem;
+      color: var(--text-sub);
+    }
+
+    .dialogue-next-btn {
+      background: linear-gradient(135deg, #2fe094, #14a66a);
+      color: #052617;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 18px;
+      font-size: 0.86rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 15px rgba(47, 224, 148, 0.35);
+      transition: all 0.16s ease;
+    }
+
+    .dialogue-box.speaker-ai .dialogue-next-btn {
+      background: linear-gradient(135deg, #38d9ff, #0ea5e9);
+      color: #032030;
+      box-shadow: 0 5px 15px rgba(56, 217, 255, 0.4);
+    }
+
+    .dialogue-next-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 800px) {
+      .control-bar {
+        grid-template-columns: 1fr;
+      }
+      .top-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .status-meta {
+        display: none;
+      }
+      .stage-wrap {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <!-- 상단 바 -->
+    <div class="top-bar">
+      <div class="title-group">
+        <div class="title-badge" id="titleBadge" aria-hidden="true">🐆</div>
+        <div class="title-text">
+          <h1 id="gameTitleH1">흑표범(블랙팬서) 열대 우림 AI 구조 작전</h1>
+          <p id="gameTitleSub">매 라운드마다 과학자들의 우리 위치(상·하·좌·우)가 바뀝니다! 화살표로 안내하세요.</p>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="mission-tabs" title="미션을 선택하거나 순서대로 클리어하세요">
+          <button class="mission-tab active" id="tabPanther">🐆 1. 흑표범</button>
+          <button class="mission-tab parrot-tab" id="tabParrot">🦜 2. 앵무새 드론</button>
+        </div>
+        <div class="ai-progress-box" title="3번 성공하면 인공지능 학습이 완료됩니다">
+          <span class="ai-label">AI 학습</span>
+          <div class="ai-slots">
+            <div class="ai-slot" id="slot-1">1</div>
+            <div class="ai-slot" id="slot-2">2</div>
+            <div class="ai-slot" id="slot-3">3</div>
+          </div>
+        </div>
+        <button class="icon-btn" id="storyBtn" title="오프닝 스토리 다시 보기">📖 스토리</button>
+        <button class="icon-btn" id="speedBtn" title="이동 속도 조절">🐢 속도: 보통</button>
+        <button class="icon-btn" id="soundBtn" title="효과음 켜기/끄기">🔊 소리 ON</button>
+        <button class="icon-btn" id="resetBtn" title="현재 미션 다시 시작">🔄 다시하기</button>
+      </div>
+    </div>
+
+    <!-- 실시간 상태 안내 바 (AI 자동 수행 중에는 아래 전용 배너로 전환되어 겹치지 않음) -->
+    <div class="status-banner" id="statusBanner">
+      <div class="status-left">
+        <span class="status-dot"></span>
+        <span id="statusText">열대우림 과학자가 AI 로봇에게 흑표범 구조 작전을 부탁하고 있습니다...</span>
+      </div>
+      <div class="status-meta">
+        <span class="loc-chip" id="enclosureLocChip">우리 위치: 대기</span>
+        <span id="statusMeta">조작: 0회</span>
+      </div>
+    </div>
+
+    <!-- AI 학습 성공 전용 상단 배너 (게임 화면 바깥에 표시되어 캔버스를 전혀 가리지 않음!) -->
+    <div class="ai-top-celebration" id="aiTopCelebration">
+      <div class="ai-cel-main">
+        <span class="ai-cel-title" id="aiCelTitle">✨ 인공지능 학습 성공 ✨</span>
+        <span class="ai-cel-sub" id="aiCelSub">이제 과학자들을 도와줄 수 있습니다.</span>
+      </div>
+      <span class="ai-cel-note" id="aiBannerNote">🤖 AI가 자동으로 블랙팬서를 과학자들의 우리로 안내합니다...</span>
+    </div>
+
+    <!-- 게임 캔버스 무대 (16:9 PC 와이드 비율) -->
+    <div class="stage-outer">
+      <div class="stage-wrap">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- 오프닝 스토리 컷신 (과학자 → AI 로봇 작전 의뢰) -->
+        <div class="intro-overlay visible" id="introOverlay">
+          <canvas id="introCanvas"></canvas>
+          <div class="intro-top-bar">
+            <span class="intro-badge" id="introBadge">🎬 열대 우림 연구소 · 작전 의뢰</span>
+            <button class="intro-skip-btn" id="introSkipBtn">건너뛰기 ⏭</button>
+          </div>
+          <div class="dialogue-box" id="dialogueBox">
+            <div class="dialogue-header">
+              <span class="speaker-pill" id="speakerPill">🔬 열대우림 동물 보호 과학자</span>
+              <div class="scene-dots">
+                <span class="scene-dot active" id="sdot-0"></span>
+                <span class="scene-dot" id="sdot-1"></span>
+                <span class="scene-dot" id="sdot-2"></span>
+              </div>
+            </div>
+            <div class="dialogue-text" id="dialogueText"></div>
+            <div class="dialogue-footer">
+              <span class="dialogue-hint">대화창 클릭 또는 Space/Enter 키로 진행</span>
+              <button class="dialogue-next-btn" id="dialogueNextBtn">다음 ▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 모달 오버레이 (미션 완료 / 다음 미션 전환 / 게임 종료) -->
+        <div class="overlay" id="overlay">
+          <div class="modal-card" id="modalCard">
+            <div class="modal-emoji" id="modalEmoji">🤖🐆🎉</div>
+            <h2 id="modalTitle">인공지능 학습 성공</h2>
+            <div class="modal-highlight" id="modalHighlight">이제 과학자들을 도와줄 수 있습니다.</div>
+            <ul class="modal-desc" id="modalDesc"></ul>
+            <div class="stats-row" id="modalStats" style="display:none;"></div>
+            <div class="modal-btn-row">
+              <button class="primary-btn" id="modalActionBtn">🦜 다음 미션: 열대 앵무새 추적</button>
+              <button class="secondary-btn" id="modalSecondaryBtn" style="display:none;">🔄 다시하기</button>
+              <button class="secondary-btn" id="modalThirdBtn" style="display:none;">👁️ 계속 감상</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하단 컨트롤 바 (미션 1: 흑표범 센서 화살표) -->
+    <div class="control-bar" id="controlBarPanther">
+      <div class="arrow-control-card">
+        <div class="sensor-readout">
+          <div class="dir-preview" id="dirPreview">
+            <span class="sym" id="dirPreviewSym">?</span>
+            <span class="lbl" id="dirPreviewLbl">대기</span>
+          </div>
+          <div class="sensor-info-text">
+            <strong id="selectedSensorTitle">선택된 센서: 없음</strong>
+            <span id="selectedSensorDesc">맵의 화살표를 클릭하거나 아래 버튼을 누르세요</span>
+          </div>
+        </div>
+        <button class="cycle-arrow-btn" id="cycleArrowBtn" disabled>
+          <span>화살표 방향 전환</span>
+          <small>전(↑) → 후(↓) → 좌(←) → 우(→) [Space]</small>
+        </button>
+      </div>
+
+      <div class="guide-card">
+        <div id="guideTargetLine">🏡 <b>이번 라운드 우리:</b> 게임 시작 시 랜덤 위치(상·하·좌·우)가 배정됩니다.</div>
+        <div>🎯 <b>센서 조작 (마우스):</b> 맵 위 <b>센서</b>를 클릭(또는 Space)해 화살표를 전·후·좌·우로 바꾸세요.</div>
+        <div>🤖 <b>밀렵꾼 퇴치 (방향키):</b> 밀렵꾼 출현 시 <b>방향키(↑↓←→ / WASD)</b>로 <b>AI 로봇</b>을 이동해 닿으면 퇴치!</div>
+      </div>
+    </div>
+
+    <!-- 하단 컨트롤 바 (미션 2: 열대 앵무새 드론 가속도 추적) -->
+    <div class="control-bar" id="controlBarParrot" style="display:none;">
+      <div class="arrow-control-card">
+        <div class="drone-telemetry">
+          <div class="speed-dial">
+            <strong id="droneSpeedVal">0</strong>
+            <span>km/h 속도</span>
+          </div>
+          <div class="accel-bars">
+            <div class="accel-label">
+              <span>드론 가속 추력</span>
+              <span id="droneAccelPct">0%</span>
+            </div>
+            <div class="accel-track"><div class="accel-fill" id="droneAccelFill"></div></div>
+            <div class="accel-label" style="margin-top:2px;">
+              <span>영역 원 스캔</span>
+              <span id="parrotScanPct">0%</span>
+            </div>
+            <div class="accel-track"><div class="accel-fill" id="parrotScanFill" style="background:linear-gradient(90deg,#ffca3a,#38e59d);"></div></div>
+          </div>
+        </div>
+        <div class="dpad-inline" aria-label="드론 방향 가속 버튼">
+          <button class="dpad-btn" data-dir="LEFT" title="왼쪽 가속 (← / A)">←</button>
+          <button class="dpad-btn" data-dir="UP" title="위쪽 가속 (↑ / W)">↑</button>
+          <button class="dpad-btn" data-dir="DOWN" title="아래쪽 가속 (↓ / S)">↓</button>
+          <button class="dpad-btn" data-dir="RIGHT" title="오른쪽 가속 (→ / D)">→</button>
+        </div>
+      </div>
+
+      <div class="guide-card">
+        <div id="parrotGuideLine">🦜 <b>드론 추적:</b> <b>방향키(↑↓←→ / WASD)</b> 또는 화면 드래그로 앵무새 근처 <b>영역 원</b>을 3번 완성하세요!</div>
+        <div>🛡️ <b>밀렵꾼 보호 미션:</b> 랜덤 등장하는 <b>밀렵꾼</b>에게 드론으로 다가가 닿으면 <b>앵무새 보호 성공!</b></div>
+        <div>🤖 <b>AI 자동 추적:</b> 3번 성공하면 드론이 <b>앵무새의 이동 방향</b>을 자동으로 추적합니다!</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. 맵 & 방향 상수 정의 (11 x 7 와이드 사방 개방형 그리드, 16:9 캔버스)
+      // ============================================================
+      const COLS = 11;
+      const ROWS = 7;
+
+      // 0 = 열대우림 숲(장애물), 1 = 오솔길, 2 = 기본 과학자 센서, 3 = 과학자들의 우리(동적)
+      const BASE_MAP = [
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 1, 1, 2, 1, 2, 1, 2, 1, 1, 0],
+        [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+        [0, 2, 1, 2, 1, 2, 1, 2, 1, 2, 0],
+        [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+        [0, 1, 1, 2, 1, 2, 1, 2, 1, 1, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      ];
+
+      // 요구사항 그대로: 전(↑) -> 후(↓) -> 좌(←) -> 우(→) 순서
+      const DIRS = [
+        { key: 'UP',    label: '전', symbol: '↑', dc: 0,  dr: -1, angle: -Math.PI / 2 },
+        { key: 'DOWN',  label: '후', symbol: '↓', dc: 0,  dr: 1,  angle: Math.PI / 2 },
+        { key: 'LEFT',  label: '좌', symbol: '←', dc: -1, dr: 0,  angle: Math.PI },
+        { key: 'RIGHT', label: '우', symbol: '→', dc: 1,  dr: 0,  angle: 0 },
+      ];
+
+      // 4개 방향 그룹 × 각 3위치 = 총 12가지 과학자 우리 위치!
+      const SCENARIO_GROUPS = {
+        RIGHT: [
+          {
+            name: '우측 상단',
+            side: 'RIGHT',
+            entryDir: 3, // 우(→)
+            enclosure: { c: 10, r: 1 },
+            gate: { c: 9, r: 1 },
+            spawn: { c: 1, r: 5 },
+            tent: { c: 10, r: 0 },
+            scientist: { c: 10, r: 2 },
+          },
+          {
+            name: '우측 중앙',
+            side: 'RIGHT',
+            entryDir: 3,
+            enclosure: { c: 10, r: 3 },
+            gate: { c: 9, r: 3 },
+            spawn: { c: 1, r: 3 },
+            tent: { c: 10, r: 2 },
+            scientist: { c: 10, r: 4 },
+          },
+          {
+            name: '우측 하단',
+            side: 'RIGHT',
+            entryDir: 3,
+            enclosure: { c: 10, r: 5 },
+            gate: { c: 9, r: 5 },
+            spawn: { c: 1, r: 1 },
+            tent: { c: 10, r: 4 },
+            scientist: { c: 10, r: 6 },
+          },
+        ],
+        LEFT: [
+          {
+            name: '좌측 상단',
+            side: 'LEFT',
+            entryDir: 2, // 좌(←)
+            enclosure: { c: 0, r: 1 },
+            gate: { c: 1, r: 1 },
+            spawn: { c: 9, r: 5 },
+            tent: { c: 0, r: 0 },
+            scientist: { c: 0, r: 2 },
+          },
+          {
+            name: '좌측 중앙',
+            side: 'LEFT',
+            entryDir: 2,
+            enclosure: { c: 0, r: 3 },
+            gate: { c: 1, r: 3 },
+            spawn: { c: 9, r: 3 },
+            tent: { c: 0, r: 2 },
+            scientist: { c: 0, r: 4 },
+          },
+          {
+            name: '좌측 하단',
+            side: 'LEFT',
+            entryDir: 2,
+            enclosure: { c: 0, r: 5 },
+            gate: { c: 1, r: 5 },
+            spawn: { c: 9, r: 1 },
+            tent: { c: 0, r: 4 },
+            scientist: { c: 0, r: 6 },
+          },
+        ],
+        TOP: [
+          {
+            name: '상단 좌측',
+            side: 'TOP',
+            entryDir: 0, // 전(↑)
+            enclosure: { c: 3, r: 0 },
+            gate: { c: 3, r: 1 },
+            spawn: { c: 9, r: 5 },
+            tent: { c: 2, r: 0 },
+            scientist: { c: 4, r: 0 },
+          },
+          {
+            name: '상단 중앙',
+            side: 'TOP',
+            entryDir: 0,
+            enclosure: { c: 5, r: 0 },
+            gate: { c: 5, r: 1 },
+            spawn: { c: 1, r: 5 },
+            tent: { c: 4, r: 0 },
+            scientist: { c: 6, r: 0 },
+          },
+          {
+            name: '상단 우측',
+            side: 'TOP',
+            entryDir: 0,
+            enclosure: { c: 7, r: 0 },
+            gate: { c: 7, r: 1 },
+            spawn: { c: 1, r: 5 },
+            tent: { c: 6, r: 0 },
+            scientist: { c: 8, r: 0 },
+          },
+        ],
+        BOTTOM: [
+          {
+            name: '하단 좌측',
+            side: 'BOTTOM',
+            entryDir: 1, // 후(↓)
+            enclosure: { c: 3, r: 6 },
+            gate: { c: 3, r: 5 },
+            spawn: { c: 9, r: 1 },
+            tent: { c: 2, r: 6 },
+            scientist: { c: 4, r: 6 },
+          },
+          {
+            name: '하단 중앙',
+            side: 'BOTTOM',
+            entryDir: 1,
+            enclosure: { c: 5, r: 6 },
+            gate: { c: 5, r: 5 },
+            spawn: { c: 9, r: 1 },
+            tent: { c: 4, r: 6 },
+            scientist: { c: 6, r: 6 },
+          },
+          {
+            name: '하단 우측',
+            side: 'BOTTOM',
+            entryDir: 1,
+            enclosure: { c: 7, r: 6 },
+            gate: { c: 7, r: 5 },
+            spawn: { c: 1, r: 1 },
+            tent: { c: 6, r: 6 },
+            scientist: { c: 8, r: 6 },
+          },
+        ],
+      };
+
+      // ============================================================
+      // 2. Web Audio API 효과음 합성기
+      // ============================================================
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+        ensure() {
+          if (!this.enabled) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+        tone(freq, duration, type = 'sine', vol = 0.12, delay = 0) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+        sensorLit() {
+          this.tone(880, 0.09, 'sine', 0.09, 0);
+          this.tone(1174, 0.12, 'triangle', 0.09, 0.08);
+        }
+        arrowClick() {
+          this.tone(520, 0.06, 'triangle', 0.11, 0);
+          this.tone(740, 0.07, 'sine', 0.08, 0.03);
+        }
+        redirect() {
+          this.tone(660, 0.08, 'sine', 0.08, 0);
+          this.tone(990, 0.1, 'sine', 0.08, 0.06);
+        }
+        roundSuccess() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, i) => this.tone(n, 0.18, 'triangle', 0.13, i * 0.09));
+        }
+        aiLearnComplete() {
+          const notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5];
+          notes.forEach((n, i) => this.tone(n, 0.24, 'triangle', 0.14, i * 0.1));
+        }
+        aiStep() {
+          this.tone(1046, 0.07, 'sine', 0.07, 0);
+        }
+        scanTick(progress) {
+          this.tone(520 + progress * 480, 0.055, 'sine', 0.055, 0);
+        }
+        zoneComplete() {
+          const notes = [587.33, 739.99, 880, 1174.66];
+          notes.forEach((n, i) => this.tone(n, 0.17, 'triangle', 0.12, i * 0.08));
+        }
+        poacherAlert() {
+          this.tone(420, 0.12, 'sawtooth', 0.08, 0);
+          this.tone(310, 0.15, 'sawtooth', 0.08, 0.13);
+        }
+        poacherDefeat() {
+          this.tone(523.25, 0.09, 'triangle', 0.12, 0);
+          this.tone(783.99, 0.11, 'triangle', 0.12, 0.07);
+          this.tone(1174.66, 0.18, 'sine', 0.13, 0.14);
+        }
+        missionFail() {
+          this.tone(440, 0.16, 'sawtooth', 0.11, 0);
+          this.tone(330, 0.18, 'sawtooth', 0.11, 0.16);
+          this.tone(220, 0.34, 'sawtooth', 0.12, 0.34);
+        }
+        dialogueNext(isRobot = false) {
+          if (isRobot) {
+            this.tone(660, 0.07, 'sine', 0.09, 0);
+            this.tone(990, 0.09, 'triangle', 0.09, 0.06);
+            this.tone(1320, 0.12, 'sine', 0.08, 0.13);
+          } else {
+            this.tone(540, 0.06, 'triangle', 0.08, 0);
+            this.tone(680, 0.07, 'sine', 0.07, 0.04);
+          }
+        }
+        gameOverFanfare() {
+          const chord = [523.25, 659.25, 783.99, 1046.5];
+          chord.forEach((n) => this.tone(n, 0.55, 'triangle', 0.09, 0));
+          this.tone(1318.5, 0.45, 'sine', 0.11, 0.22);
+          this.tone(1567.98, 0.65, 'sine', 0.12, 0.4);
+        }
+      }
+      const sfx = new SoundFX();
+
+      // ============================================================
+      // 3. DOM 요소 참조
+      // ============================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const titleBadge = document.getElementById('titleBadge');
+      const gameTitleH1 = document.getElementById('gameTitleH1');
+      const gameTitleSub = document.getElementById('gameTitleSub');
+      const tabPanther = document.getElementById('tabPanther');
+      const tabParrot = document.getElementById('tabParrot');
+
+      const statusBanner = document.getElementById('statusBanner');
+      const statusText = document.getElementById('statusText');
+      const statusMeta = document.getElementById('statusMeta');
+      const enclosureLocChip = document.getElementById('enclosureLocChip');
+      const guideTargetLine = document.getElementById('guideTargetLine');
+      const aiTopCelebration = document.getElementById('aiTopCelebration');
+      const aiCelTitle = document.getElementById('aiCelTitle');
+      const aiCelSub = document.getElementById('aiCelSub');
+      const aiBannerNote = document.getElementById('aiBannerNote');
+
+      const overlay = document.getElementById('overlay');
+      const modalCard = document.getElementById('modalCard');
+      const modalEmoji = document.getElementById('modalEmoji');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalHighlight = document.getElementById('modalHighlight');
+      const modalDesc = document.getElementById('modalDesc');
+      const modalStats = document.getElementById('modalStats');
+      const modalActionBtn = document.getElementById('modalActionBtn');
+      const modalSecondaryBtn = document.getElementById('modalSecondaryBtn');
+      const modalThirdBtn = document.getElementById('modalThirdBtn');
+
+      const controlBarPanther = document.getElementById('controlBarPanther');
+      const controlBarParrot = document.getElementById('controlBarParrot');
+      const droneSpeedVal = document.getElementById('droneSpeedVal');
+      const droneAccelPct = document.getElementById('droneAccelPct');
+      const droneAccelFill = document.getElementById('droneAccelFill');
+      const parrotScanPct = document.getElementById('parrotScanPct');
+      const parrotScanFill = document.getElementById('parrotScanFill');
+      const dpadBtns = Array.from(document.querySelectorAll('.dpad-btn'));
+
+      const dirPreview = document.getElementById('dirPreview');
+      const dirPreviewSym = document.getElementById('dirPreviewSym');
+      const dirPreviewLbl = document.getElementById('dirPreviewLbl');
+      const selectedSensorTitle = document.getElementById('selectedSensorTitle');
+      const selectedSensorDesc = document.getElementById('selectedSensorDesc');
+      const cycleArrowBtn = document.getElementById('cycleArrowBtn');
+
+      const storyBtn = document.getElementById('storyBtn');
+      const speedBtn = document.getElementById('speedBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const slots = [
+        document.getElementById('slot-1'),
+        document.getElementById('slot-2'),
+        document.getElementById('slot-3'),
+      ];
+
+      // 오프닝 스토리 컷신 DOM
+      const introOverlay = document.getElementById('introOverlay');
+      const introBadge = document.getElementById('introBadge');
+      const introCanvas = document.getElementById('introCanvas');
+      const ictx = introCanvas.getContext('2d');
+      const introSkipBtn = document.getElementById('introSkipBtn');
+      const dialogueBox = document.getElementById('dialogueBox');
+      const speakerPill = document.getElementById('speakerPill');
+      const dialogueText = document.getElementById('dialogueText');
+      const dialogueNextBtn = document.getElementById('dialogueNextBtn');
+      const sceneDots = [
+        document.getElementById('sdot-0'),
+        document.getElementById('sdot-1'),
+        document.getElementById('sdot-2'),
+      ];
+
+      // ============================================================
+      // 4. 게임 상태 & 동적 라운드 시나리오
+      // ============================================================
+      let logicalW = 1120;
+      let logicalH = 630;
+      let tileSize = 90;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      // currentMission: 'PANTHER' | 'PARROT'
+      let currentMission = 'PANTHER';
+      // phase: 'TITLE' | 'PLAYING' | 'ROUND_CLEAR' | 'AI_ANNOUNCE' | 'AI_AUTO_RUN' | 'GAME_OVER'
+      let phase = 'TITLE';
+      let modalPrimaryAction = null;
+      let modalSecondaryAction = null;
+      let modalThirdAction = null;
+      let successCount = 0;
+      let totalClicks = 0;
+      let startTimeMs = 0;
+      let speedMode = 'normal';
+      const SPEED_MAP = { slow: 1.5, normal: 2.15, fast: 2.9 };
+
+      let currentMap = [];
+      let sensors = [];
+      let treeDecor = [];
+      let roundScenarios = [];
+      let activeScenario = SCENARIO_GROUPS.RIGHT[1];
+      let selectedSensorId = null;
+      let hoveredSensorId = null;
+
+      const panther = {
+        x: 1,
+        y: 3,
+        fromC: 1,
+        fromR: 3,
+        toC: 1,
+        toR: 3,
+        progress: 1,
+        facing: 1,
+        lastDirIndex: 3,
+        walkPhase: 0,
+        guided: false,
+        bubbleText: 'SOS',
+        bubbleType: 'sos',
+        waitTimer: 0,
+      };
+
+      // 미션 1: 방향키로 조종하는 AI 수호 로봇 & 흑표범 사냥 밀렵꾼
+      const guardRobot = {
+        x: 5,
+        y: 3,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+      };
+
+      const pantherPoacher = {
+        active: false,
+        x: 5,
+        y: 1,
+        facing: -1,
+        walkPhase: 0,
+        spawnTimer: 3.8,
+        defeatedCount: 0,
+        scareCooldown: 0,
+        defeatRings: [], // { x, y, life, maxLife, label }
+      };
+
+      const fireflies = Array.from({ length: 30 }, () => ({
+        x: Math.random() * (COLS + 2) - 1,
+        y: Math.random() * ROWS,
+        vx: (Math.random() - 0.5) * 0.25,
+        vy: (Math.random() - 0.5) * 0.25,
+        phase: Math.random() * Math.PI * 2,
+        size: 1.8 + Math.random() * 2.4,
+      }));
+
+      const particles = [];
+      let gateClosed = 0;
+      let scientistCheer = 0;
+      let animTime = 0;
+      let aiPathQueue = [];
+      const pendingTimers = [];
+
+      function scheduleTimer(fn, ms) {
+        const id = setTimeout(() => {
+          const idx = pendingTimers.indexOf(id);
+          if (idx !== -1) pendingTimers.splice(idx, 1);
+          fn();
+        }, ms);
+        pendingTimers.push(id);
+        return id;
+      }
+
+      function clearAllTimers() {
+        while (pendingTimers.length > 0) {
+          clearTimeout(pendingTimers.pop());
+        }
+      }
+
+      function setAITopBannerVisible(show) {
+        aiTopCelebration.classList.toggle('show', show);
+        // AI 성공 배너가 표시될 때는 일반 상태 바를 숨겨 세로 공간이 깔끔하게 유지됨!
+        statusBanner.style.display = show ? 'none' : 'flex';
+      }
+
+      function generateRoundScenarios() {
+        const keys = ['RIGHT', 'LEFT', 'TOP', 'BOTTOM'];
+        for (let i = keys.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [keys[i], keys[j]] = [keys[j], keys[i]];
+        }
+        return keys.map((k) => {
+          const list = SCENARIO_GROUPS[k];
+          return list[Math.floor(Math.random() * list.length)];
+        });
+      }
+
+      function applyScenario(scenario) {
+        activeScenario = scenario;
+        currentMap = BASE_MAP.map((row) => [...row]);
+
+        currentMap[scenario.gate.r][scenario.gate.c] = 2;
+        currentMap[scenario.enclosure.r][scenario.enclosure.c] = 3;
+
+        sensors = [];
+        let idCounter = 1;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (currentMap[r][c] === 2) {
+              sensors.push({
+                id: idCounter++,
+                c,
+                r,
+                dirIndex: null,
+                lit: false,
+                wasLit: false,
+                pulse: 0,
+                aiControlled: false,
+                flash: 0,
+                isGate: c === scenario.gate.c && r === scenario.gate.r,
+              });
+            }
+          }
+        }
+
+        // 열대 우림 나무 장식 (그리드 빈 칸 + 16:9 와이드 좌우 여백(-1열, COLS열)까지 풍성하게 채움!)
+        treeDecor = [];
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = -1; c <= COLS; c++) {
+            if (c >= 0 && c < COLS) {
+              if (currentMap[r][c] !== 0) continue;
+              if (c === scenario.tent.c && r === scenario.tent.r) continue;
+              if (c === scenario.scientist.c && r === scenario.scientist.r) continue;
+            }
+            treeDecor.push({
+              c,
+              r,
+              seed: (r * 17 + (c + 2) * 31) % 100,
+              hasFlower: (r + c + 4) % 3 === 0,
+              flowerColor: (r + c + 4) % 6 === 0 ? '#ff6b9d' : '#ffd166',
+              scale: c < 0 || c >= COLS || r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1 ? 0.94 : 1.0,
+            });
+          }
+        }
+      }
+
+      // ============================================================
+      // 5. 유틸리티 함수
+      // ============================================================
+      function getSensorAt(c, r) {
+        return sensors.find((s) => s.c === c && s.r === r) || null;
+      }
+
+      function getSensorById(id) {
+        return sensors.find((s) => s.id === id) || null;
+      }
+
+      function isWalkable(c, r, allowEnclosure = false) {
+        if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return false;
+        const t = currentMap[r][c];
+        if (t === 1 || t === 2) return true;
+        if (t === 3 && allowEnclosure) return true;
+        return false;
+      }
+
+      function canSensorPointDir(sensor, dirIndex) {
+        const d = DIRS[dirIndex];
+        const nc = sensor.c + d.dc;
+        const nr = sensor.r + d.dr;
+        const isIntoEnclosure = sensor.isGate && dirIndex === activeScenario.entryDir;
+        return isWalkable(nc, nr, isIntoEnclosure);
+      }
+
+      function spawnParticles(gx, gy, color, count = 12, spread = 1.6) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (0.4 + Math.random() * 0.9) * spread;
+          particles.push({
+            x: gx,
+            y: gy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 0.4,
+            life: 0.7 + Math.random() * 0.5,
+            maxLife: 1.2,
+            color,
+            size: 3 + Math.random() * 4,
+          });
+        }
+      }
+
+      function computeShortestPath(startC, startR, goalC, goalR) {
+        const queue = [[{ c: startC, r: startR }]];
+        const visited = new Set([`${startC},${startR}`]);
+        while (queue.length > 0) {
+          const path = queue.shift();
+          const cur = path[path.length - 1];
+          if (cur.c === goalC && cur.r === goalR) return path;
+          for (const d of DIRS) {
+            const nc = cur.c + d.dc;
+            const nr = cur.r + d.dr;
+            const key = `${nc},${nr}`;
+            if (!visited.has(key) && isWalkable(nc, nr, true)) {
+              visited.add(key);
+              queue.push([...path, { c: nc, r: nr }]);
+            }
+          }
+        }
+        return [];
+      }
+
+      // ============================================================
+      // 6. UI 동기화 함수
+      // ============================================================
+      function updateMissionChromeUI() {
+        const isParrot = currentMission === 'PARROT';
+        tabPanther.classList.toggle('active', !isParrot);
+        tabParrot.classList.toggle('active', isParrot);
+        controlBarPanther.style.display = isParrot ? 'none' : 'grid';
+        controlBarParrot.style.display = isParrot ? 'grid' : 'none';
+
+        if (isParrot) {
+          titleBadge.textContent = '🦜';
+          gameTitleH1.textContent = '열대 앵무새 드론 추적 · AI 자율 비행 미션';
+          gameTitleSub.textContent = '드론 가속도를 조절해 열대 앵무새 근처에서 영역 원을 3번 완성하세요!';
+        } else {
+          titleBadge.textContent = '🐆';
+          gameTitleH1.textContent = '흑표범(블랙팬서) 열대 우림 AI 구조 작전';
+          gameTitleSub.textContent = '매 라운드마다 과학자들의 우리 위치(상·하·좌·우)가 바뀝니다! 화살표로 안내하세요.';
+        }
+      }
+
+      function updateSlotsUI() {
+        const count = currentMission === 'PARROT' ? parrotMission.successCount : successCount;
+        slots.forEach((el, idx) => {
+          el.classList.remove('filled', 'ai-done');
+          if (phase === 'AI_ANNOUNCE' || phase === 'AI_AUTO_RUN' || phase === 'GAME_OVER') {
+            el.classList.add('ai-done');
+            el.textContent = '✓';
+          } else if (idx < count) {
+            el.classList.add('filled');
+            el.textContent = '✓';
+          } else {
+            el.textContent = String(idx + 1);
+          }
+        });
+      }
+
+      function updateScenarioIndicators() {
+        if (currentMission === 'PARROT') {
+          const z = parrotMission.zones[Math.min(parrotMission.currentZoneIdx, parrotMission.zones.length - 1)];
+          enclosureLocChip.textContent =
+            phase === 'AI_AUTO_RUN' || phase === 'GAME_OVER'
+              ? '🤖 AI 자동 추적 중'
+              : `🦜 앵무새 구역: ${z ? z.name : '탐색'}`;
+          return;
+        }
+        const d = DIRS[activeScenario.entryDir];
+        const gateSensor = getSensorAt(activeScenario.gate.c, activeScenario.gate.r);
+        const gateLabel = gateSensor ? `#${gateSensor.id}` : '';
+        enclosureLocChip.textContent = `우리: ${activeScenario.name} (${d.label} ${d.symbol})`;
+        guideTargetLine.innerHTML = `🏡 <b>이번 우리 위치:</b> <span style="color:#ffca3a">${activeScenario.name}</span> · 입구 센서(${gateLabel})를 <b>${d.label}(${d.symbol})</b>로 맞추세요!`;
+      }
+
+      function updateStatusUI(text, mode = 'normal') {
+        statusText.textContent = text;
+        statusBanner.classList.remove('sensor-lit', 'ai-mode', 'danger');
+        if (mode === 'lit') statusBanner.classList.add('sensor-lit');
+        if (mode === 'ai') statusBanner.classList.add('ai-mode');
+        if (mode === 'danger') statusBanner.classList.add('danger');
+        if (currentMission === 'PARROT') {
+          statusMeta.textContent = `영역 원: ${parrotMission.successCount}/3 · 🛡️ 보호: ${parrotMission.poacher.defeatedCount}회`;
+        } else {
+          statusMeta.textContent = `성공: ${successCount}/3 · 🛡️ 퇴치: ${pantherPoacher.defeatedCount}회 · 조작: ${totalClicks}회`;
+        }
+      }
+
+      function updateControlBarUI() {
+        const s = getSensorById(selectedSensorId);
+        const canControl = phase === 'PLAYING' && !!s;
+        cycleArrowBtn.disabled = !canControl;
+
+        if (!s) {
+          dirPreview.classList.remove('active');
+          dirPreviewSym.textContent = '?';
+          dirPreviewLbl.textContent = '대기';
+          selectedSensorTitle.textContent = '선택된 센서: 없음';
+          selectedSensorDesc.textContent = '센서에 흑표범이 접근하면 자동으로 선택됩니다';
+          return;
+        }
+
+        const gateTag = s.isGate ? ' [우리 입구]' : '';
+        const litLabel = s.lit ? ' 💡점등!' : '';
+        selectedSensorTitle.textContent = `센서 #${s.id}${gateTag}${litLabel}`;
+
+        if (s.dirIndex === null) {
+          dirPreview.classList.remove('active');
+          dirPreviewSym.textContent = '•';
+          dirPreviewLbl.textContent = '랜덤';
+          selectedSensorDesc.textContent = '버튼이나 센서를 누르면 전(↑) 방향으로 설정됩니다';
+        } else {
+          const d = DIRS[s.dirIndex];
+          const valid = canSensorPointDir(s, s.dirIndex);
+          dirPreview.classList.add('active');
+          dirPreviewSym.textContent = d.symbol;
+          dirPreviewLbl.textContent = d.label;
+          selectedSensorDesc.textContent = valid
+            ? `현재 방향: ${d.label}(${d.symbol}) · 누르면 다음 방향으로 전환`
+            : `현재 방향: ${d.label}(${d.symbol}) ⚠️ 숲 방향 · 한 번 더 누르세요!`;
+        }
+      }
+
+      function showModal({
+        emoji,
+        title,
+        highlight,
+        descHtml,
+        btnText,
+        onPrimary = null,
+        secondaryText = '',
+        onSecondary = null,
+        thirdText = '',
+        onThird = null,
+        aiTheme = false,
+        statsHtml = '',
+      }) {
+        modalCard.classList.toggle('ai-theme', aiTheme);
+        modalEmoji.textContent = emoji;
+        modalTitle.textContent = title;
+        modalHighlight.textContent = highlight;
+        modalDesc.innerHTML = descHtml;
+        if (statsHtml) {
+          modalStats.innerHTML = statsHtml;
+          modalStats.style.display = 'flex';
+        } else {
+          modalStats.style.display = 'none';
+        }
+        modalActionBtn.textContent = btnText;
+        modalPrimaryAction = onPrimary;
+
+        if (secondaryText) {
+          modalSecondaryBtn.textContent = secondaryText;
+          modalSecondaryBtn.style.display = 'inline-block';
+          modalSecondaryAction = onSecondary;
+        } else {
+          modalSecondaryBtn.style.display = 'none';
+          modalSecondaryAction = null;
+        }
+
+        if (thirdText) {
+          modalThirdBtn.textContent = thirdText;
+          modalThirdBtn.style.display = 'inline-block';
+          modalThirdAction = onThird;
+        } else {
+          modalThirdBtn.style.display = 'none';
+          modalThirdAction = null;
+        }
+        overlay.classList.add('visible');
+      }
+
+      function hideModal() {
+        overlay.classList.remove('visible');
+      }
+
+      // ============================================================
+      // 7. 센서 화살표 조작 (전 -> 후 -> 좌 -> 우)
+      // ============================================================
+      function cycleSensorArrow(sensor) {
+        if (phase !== 'PLAYING' || !sensor) return;
+        selectedSensorId = sensor.id;
+        if (sensor.dirIndex === null) {
+          sensor.dirIndex = 0; // 첫 클릭: 전(↑)
+        } else {
+          sensor.dirIndex = (sensor.dirIndex + 1) % 4; // 전(0) -> 후(1) -> 좌(2) -> 우(3)
+        }
+        sensor.flash = 1.0;
+        totalClicks++;
+        sfx.arrowClick();
+        spawnParticles(sensor.c + 0.5, sensor.r + 0.5, '#ffca3a', 8, 1.1);
+
+        const d = DIRS[sensor.dirIndex];
+        const valid = canSensorPointDir(sensor, sensor.dirIndex);
+        updateStatusUI(
+          valid
+            ? `센서 #${sensor.id} 화살표 → [${d.label} ${d.symbol}] 방향으로 길이 바뀌었습니다!`
+            : `센서 #${sensor.id} 화살표 → [${d.label} ${d.symbol}] (숲 방향! 한 번 더 눌러 변경하세요)`,
+          sensor.lit ? 'lit' : 'normal'
+        );
+        updateControlBarUI();
+      }
+
+      // ============================================================
+      // 8. 라운드 시작 / 성공 / AI 자동 주행 시퀀스
+      // ============================================================
+      function spawnPantherAt(pos, mode = 'normal') {
+        panther.x = pos.c;
+        panther.y = pos.r;
+        panther.fromC = pos.c;
+        panther.fromR = pos.r;
+        panther.toC = pos.c;
+        panther.toR = pos.r;
+        panther.progress = 1;
+        panther.facing = pos.c > 5 ? -1 : 1;
+        panther.lastDirIndex = pos.c > 5 ? 2 : 3;
+        panther.guided = false;
+        panther.waitTimer = 0.25;
+        panther.bubbleText = mode === 'ai' ? 'AI' : 'SOS';
+        panther.bubbleType = mode === 'ai' ? 'ai' : 'sos';
+      }
+
+      function startNewGame() {
+        sfx.ensure();
+        clearAllTimers();
+        currentMission = 'PANTHER';
+        updateMissionChromeUI();
+        successCount = 0;
+        totalClicks = 0;
+        pantherPoacher.defeatedCount = 0;
+        pantherPoacher.defeatRings = [];
+        startTimeMs = performance.now();
+        roundScenarios = generateRoundScenarios();
+        setAITopBannerVisible(false);
+        introOverlay.classList.remove('visible');
+        hideModal();
+        startRound(0);
+      }
+
+      function startRound(roundIdx) {
+        phase = 'PLAYING';
+        gateClosed = 0;
+        scientistCheer = 0;
+        const scenario = roundScenarios[roundIdx] || generateRoundScenarios()[0];
+        applyScenario(scenario);
+        spawnPantherAt(scenario.spawn, 'normal');
+
+        // 수호 로봇 중앙 배치 & 밀렵꾼 타이머 초기화
+        guardRobot.x = 5;
+        guardRobot.y = 3;
+        guardRobot.vx = 0;
+        guardRobot.vy = 0;
+        guardRobot.facing = 1;
+        pantherPoacher.active = false;
+        pantherPoacher.spawnTimer = 3.2;
+        pantherPoacher.scareCooldown = 0;
+        droneKeys.UP = droneKeys.DOWN = droneKeys.LEFT = droneKeys.RIGHT = false;
+
+        const startSensor = getSensorAt(scenario.spawn.c, scenario.spawn.r);
+        selectedSensorId = startSensor ? startSensor.id : sensors[0].id;
+
+        const d = DIRS[scenario.entryDir];
+        updateSlotsUI();
+        updateScenarioIndicators();
+        updateStatusUI(
+          `[라운드 ${roundIdx + 1}/3] 과학자 우리: [${scenario.name}] · 마우스로 센서 조작, 방향키로 로봇을 움직여 밀렵꾼을 퇴치하세요!`,
+          'normal'
+        );
+        updateControlBarUI();
+      }
+
+      function handleEnclosureArrival() {
+        const enc = activeScenario.enclosure;
+        gateClosed = 1;
+        scientistCheer = 1;
+        pantherPoacher.active = false;
+        panther.bubbleText = '♥';
+        panther.bubbleType = 'happy';
+        spawnParticles(enc.c + 0.5, enc.r + 0.5, '#38e59d', 28, 2.2);
+        spawnParticles(enc.c + 0.5, enc.r + 0.5, '#ffca3a', 18, 1.8);
+
+        if (phase === 'AI_AUTO_RUN') {
+          phase = 'GAME_OVER';
+          sfx.gameOverFanfare();
+          aiBannerNote.textContent = `✅ 블랙팬서가 AI 안내로 [${activeScenario.name}] 우리에 안전하게 들어갔습니다!`;
+          updateControlBarUI();
+
+          const elapsedSec = Math.max(1, Math.round((performance.now() - startTimeMs) / 1000));
+          const routeSummary = roundScenarios
+            .slice(0, 3)
+            .map((s) => s.name)
+            .join(' → ');
+
+          scheduleTimer(() => {
+            if (currentMission !== 'PANTHER' || phase !== 'GAME_OVER') return;
+            showModal({
+              emoji: '🤖🐆🎉',
+              title: '인공지능 학습 성공',
+              highlight: '이제 과학자들을 도와줄 수 있습니다.',
+              descHtml: `
+                <li>✨ AI가 열대 우림 센서를 <b>자동으로 점등·조절</b>하여 <b>[${activeScenario.name}]</b> 우리로 블랙팬서를 무사히 안내했습니다!</li>
+                <li>🛡️ <b>밀렵꾼 퇴치:</b> AI 수호 로봇으로 총 <b>${pantherPoacher.defeatedCount}명</b>의 밀렵꾼을 퇴치했습니다!</li>
+                <li>🧭 <b>학습한 우리 경로:</b> ${routeSummary}</li>
+                <li>🦜 <b>다음 작전 도착!</b> 이제 열대 우림 상공의 <b>열대 앵무새 드론 추적 미션</b>으로 넘어갈까요?</li>
+              `,
+              statsHtml: `
+                <div class="stat-pill">흑표범 학습: <strong>3 / 3</strong></div>
+                <div class="stat-pill">밀렵꾼 퇴치: <strong>${pantherPoacher.defeatedCount}명</strong></div>
+                <div class="stat-pill">소요 시간: <strong>${elapsedSec}초</strong></div>
+              `,
+              btnText: '🦜 다음 미션: 열대 앵무새 드론 추적 →',
+              onPrimary: () => openIntroStory('PARROT'),
+              secondaryText: '🔄 흑표범 다시하기',
+              onSecondary: () => startNewGame(),
+              aiTheme: true,
+            });
+          }, 1150);
+          return;
+        }
+
+        successCount++;
+        updateSlotsUI();
+
+        if (successCount < 3) {
+          phase = 'ROUND_CLEAR';
+          sfx.roundSuccess();
+          const nextScen = roundScenarios[successCount];
+          updateStatusUI(
+            `🎉 ${successCount}번째 유도 성공! 잠시 후 [${nextScen.name}] 우리에서 다음 라운드가 시작됩니다. (${successCount}/3)`,
+            'normal'
+          );
+          updateControlBarUI();
+
+          scheduleTimer(() => {
+            if (currentMission === 'PANTHER' && phase === 'ROUND_CLEAR') {
+              startRound(successCount);
+            }
+          }, 2100);
+        } else {
+          // 3번 성공! -> 화면을 가리지 않는 상단 전용 배너로 메시지 표시 + AI 자동 주행!
+          phase = 'AI_ANNOUNCE';
+          sfx.aiLearnComplete();
+          updateSlotsUI();
+          updateControlBarUI();
+
+          aiCelTitle.textContent = '✨ 인공지능 학습 성공 ✨';
+          aiCelSub.textContent = '이제 과학자들을 도와줄 수 있습니다.';
+          aiBannerNote.textContent = '🤖 잠시 후 AI가 자동으로 블랙팬서를 과학자들의 우리에 안내합니다...';
+          setAITopBannerVisible(true);
+
+          scheduleTimer(() => {
+            if (currentMission === 'PANTHER' && phase === 'AI_ANNOUNCE') {
+              beginAIAutoSequence();
+            }
+          }, 2200);
+        }
+      }
+
+      function triggerMissionFail(missionType) {
+        if (phase === 'MISSION_FAIL') return;
+        clearAllTimers();
+        phase = 'MISSION_FAIL';
+        droneKeys.UP = droneKeys.DOWN = droneKeys.LEFT = droneKeys.RIGHT = false;
+        dronePointer.active = false;
+        dpadBtns.forEach((b) => b.classList.remove('pressed'));
+        sfx.missionFail();
+        updateControlBarUI();
+
+        const isParrot = missionType === 'PARROT';
+        if (isParrot) {
+          spawnParrotParticles(parrotMission.parrot.x, parrotMission.parrot.y, '#ff595e', 26, 160);
+          spawnParrotParticles(parrotMission.parrot.x, parrotMission.parrot.y, '#ffca3a', 18, 120);
+          updateStatusUI(
+            '🚨 위험! 밀렵꾼이 열대 앵무새에게 닿았습니다! 미션 실패 — 잠시 후 게임이 리셋됩니다...',
+            'danger'
+          );
+        } else {
+          panther.bubbleText = 'SOS!';
+          panther.bubbleType = 'sos';
+          spawnParticles(panther.x + 0.5, panther.y + 0.5, '#ff595e', 24, 1.8);
+          spawnParticles(panther.x + 0.5, panther.y + 0.5, '#ffca3a', 16, 1.4);
+          updateStatusUI(
+            '🚨 위험! 밀렵꾼이 흑표범에게 닿았습니다! 미션 실패 — 잠시 후 게임이 리셋됩니다...',
+            'danger'
+          );
+        }
+
+        // 1.4초간 동물 비상 점등 연출을 충분히 보여준 뒤 실패 모달 + 자동 리셋!
+        scheduleTimer(() => {
+          if (phase !== 'MISSION_FAIL') return;
+          const restartFn = isParrot ? () => startParrotMission() : () => startNewGame();
+          showModal({
+            emoji: isParrot ? '🚨🦜⚠️' : '🚨🐆⚠️',
+            title: '미션 실패!',
+            highlight: isParrot
+              ? '밀렵꾼이 열대 앵무새에게 닿았습니다!'
+              : '밀렵꾼이 흑표범(블랙팬서)에게 닿았습니다!',
+            descHtml: isParrot
+              ? `
+                <li>⚠️ 밀렵꾼이 앵무새에게 다가가기 전에 <b>드론으로 먼저 닿아 퇴치</b>해 주세요!</li>
+                <li id="failCountdownLine">🔄 <b>3초</b> 후 자동으로 미션이 리셋됩니다...</li>
+              `
+              : `
+                <li>⚠️ 밀렵꾼이 흑표범에게 닿기 전에 <b>방향키(↑↓←→/WASD)로 AI 로봇을 이동</b>해 먼저 퇴치해 주세요!</li>
+                <li id="failCountdownLine">🔄 <b>3초</b> 후 자동으로 게임이 리셋됩니다...</li>
+              `,
+            btnText: '🔄 지금 바로 다시 시작',
+            onPrimary: restartFn,
+            aiTheme: false,
+          });
+
+          // 3 → 2 → 1 → 자동 리셋
+          [2, 1].forEach((sec, idx) => {
+            scheduleTimer(() => {
+              if (phase !== 'MISSION_FAIL') return;
+              const line = document.getElementById('failCountdownLine');
+              if (line) line.innerHTML = `🔄 <b>${sec}초</b> 후 자동으로 게임이 리셋됩니다...`;
+            }, (idx + 1) * 1000);
+          });
+          scheduleTimer(() => {
+            if (phase === 'MISSION_FAIL') restartFn();
+          }, 3000);
+        }, 1400);
+      }
+
+      function beginAIAutoSequence() {
+        phase = 'AI_AUTO_RUN';
+        gateClosed = 0;
+        scientistCheer = 0;
+
+        const aiScenario = roundScenarios[3] || SCENARIO_GROUPS.BOTTOM[1];
+        applyScenario(aiScenario);
+        spawnPantherAt(aiScenario.spawn, 'ai');
+        updateScenarioIndicators();
+
+        // AI 시범용 수호 로봇 배치 (중앙에서 대기 후 밀렵꾼 자동 출동!)
+        guardRobot.x = 5;
+        guardRobot.y = 3;
+        guardRobot.vx = 0;
+        guardRobot.vy = 0;
+        guardRobot.facing = 1;
+        pantherPoacher.active = false;
+        pantherPoacher.defeatRings = [];
+
+        aiPathQueue = computeShortestPath(
+          aiScenario.spawn.c,
+          aiScenario.spawn.r,
+          aiScenario.enclosure.c,
+          aiScenario.enclosure.r
+        );
+
+        for (let i = 0; i < aiPathQueue.length - 1; i++) {
+          const cur = aiPathQueue[i];
+          const nxt = aiPathQueue[i + 1];
+          const s = getSensorAt(cur.c, cur.r);
+          if (s) {
+            const dc = nxt.c - cur.c;
+            const dr = nxt.r - cur.r;
+            const dIdx = DIRS.findIndex((d) => d.dc === dc && d.dr === dr);
+            if (dIdx !== -1) {
+              s.dirIndex = dIdx;
+              s.aiControlled = true;
+              s.lit = true;
+              s.flash = 1.0;
+            }
+          }
+        }
+
+        aiBannerNote.textContent = `🤖 AI 자율 안내 가동 중! [${aiScenario.name}] 우리로 이동 & 밀렵꾼 자동 경계 중...`;
+        sfx.aiStep();
+
+        // 시범 시작 0.75초 뒤 시범용 밀렵꾼 등장 -> AI 수호 로봇이 스스로 출동해 퇴치하는 장면 연출!
+        scheduleTimer(() => {
+          if (currentMission !== 'PANTHER' || phase !== 'AI_AUTO_RUN') return;
+          spawnPantherPoacher(true);
+          aiBannerNote.textContent = '🤖 밀렵꾼 감지! AI 수호 로봇이 자동으로 출동해 퇴치합니다!';
+        }, 750);
+      }
+
+      // ============================================================
+      // 9. 흑표범 이동 로직
+      // ============================================================
+      function chooseNextTile() {
+        const curC = panther.toC;
+        const curR = panther.toR;
+        panther.fromC = curC;
+        panther.fromR = curR;
+
+        const enc = activeScenario.enclosure;
+
+        if (curC === enc.c && curR === enc.r) {
+          handleEnclosureArrival();
+          return;
+        }
+
+        if (phase === 'AI_AUTO_RUN') {
+          const idx = aiPathQueue.findIndex((p) => p.c === curC && p.r === curR);
+          if (idx !== -1 && idx + 1 < aiPathQueue.length) {
+            const nxt = aiPathQueue[idx + 1];
+            const dc = nxt.c - curC;
+            const dr = nxt.r - curR;
+            const dIdx = DIRS.findIndex((d) => d.dc === dc && d.dr === dr);
+            const s = getSensorAt(curC, curR);
+            if (s) {
+              s.flash = 1.0;
+              sfx.aiStep();
+              spawnParticles(curC + 0.5, curR + 0.5, '#38d9ff', 10, 1.3);
+            }
+            panther.toC = nxt.c;
+            panther.toR = nxt.r;
+            if (dc !== 0) panther.facing = dc > 0 ? 1 : -1;
+            if (dIdx !== -1) panther.lastDirIndex = dIdx;
+            panther.progress = 0;
+            return;
+          }
+        }
+
+        const sensorHere = getSensorAt(curC, curR);
+        if (sensorHere && sensorHere.dirIndex !== null) {
+          const d = DIRS[sensorHere.dirIndex];
+          const nc = curC + d.dc;
+          const nr = curR + d.dr;
+          const enteringEnclosure =
+            sensorHere.isGate && sensorHere.dirIndex === activeScenario.entryDir;
+
+          if (isWalkable(nc, nr, enteringEnclosure)) {
+            panther.toC = nc;
+            panther.toR = nr;
+            if (d.dc !== 0) panther.facing = d.dc > 0 ? 1 : -1;
+            panther.lastDirIndex = sensorHere.dirIndex;
+            panther.guided = true;
+            panther.bubbleText = enteringEnclosure ? '!' : d.symbol;
+            panther.bubbleType = 'guided';
+            panther.progress = 0;
+            sensorHere.flash = 1.0;
+            sfx.redirect();
+            spawnParticles(curC + 0.5, curR + 0.5, '#38e59d', 10, 1.2);
+            return;
+          }
+        }
+
+        panther.guided = false;
+        panther.bubbleText = 'SOS';
+        panther.bubbleType = 'sos';
+
+        const candidates = [];
+        const oppositeDir =
+          panther.lastDirIndex === 0 ? 1 :
+          panther.lastDirIndex === 1 ? 0 :
+          panther.lastDirIndex === 2 ? 3 : 2;
+
+        for (let i = 0; i < DIRS.length; i++) {
+          const d = DIRS[i];
+          const nc = curC + d.dc;
+          const nr = curR + d.dr;
+          if (isWalkable(nc, nr, false)) {
+            candidates.push({ dirIndex: i, c: nc, r: nr });
+          }
+        }
+
+        if (candidates.length === 0) return;
+
+        const nonReverse = candidates.filter((cand) => cand.dirIndex !== oppositeDir);
+        const pool = nonReverse.length > 0 ? nonReverse : candidates;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+
+        panther.toC = pick.c;
+        panther.toR = pick.r;
+        const chosenDir = DIRS[pick.dirIndex];
+        if (chosenDir.dc !== 0) panther.facing = chosenDir.dc > 0 ? 1 : -1;
+        panther.lastDirIndex = pick.dirIndex;
+        panther.progress = 0;
+      }
+
+      // ============================================================
+      // 10. 매 프레임 업데이트
+      // ============================================================
+      function update(dt) {
+        animTime += dt;
+
+        for (const f of fireflies) {
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          f.phase += dt * 2.5;
+          if (f.x < -1) f.x = COLS + 1;
+          if (f.x > COLS + 1) f.x = -1;
+          if (f.y < 0) f.y = ROWS;
+          if (f.y > ROWS) f.y = 0;
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 1.8 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        let newlyLitSensor = null;
+        let closestLitSensor = null;
+        let closestDist = Infinity;
+
+        for (const s of sensors) {
+          if (s.flash > 0) s.flash = Math.max(0, s.flash - dt * 2.4);
+          s.pulse += dt * 3.8;
+
+          if (phase === 'PLAYING') {
+            const dist = Math.hypot(panther.x - s.c, panther.y - s.r);
+            const inRange = dist <= 1.38;
+            s.lit = inRange;
+
+            if (inRange) {
+              if (dist < closestDist) {
+                closestDist = dist;
+                closestLitSensor = s;
+              }
+              if (!s.wasLit) {
+                newlyLitSensor = s;
+              }
+            }
+            s.wasLit = inRange;
+          } else if (phase === 'AI_AUTO_RUN') {
+            s.lit = s.aiControlled;
+          } else {
+            s.lit = false;
+            s.wasLit = false;
+          }
+        }
+
+        if (newlyLitSensor && phase === 'PLAYING') {
+          selectedSensorId = newlyLitSensor.id;
+          sfx.sensorLit();
+          spawnParticles(newlyLitSensor.c + 0.5, newlyLitSensor.r + 0.5, '#ffca3a', 6, 0.9);
+          const gateHint = newlyLitSensor.isGate
+            ? ` (우리 입구! ${DIRS[activeScenario.entryDir].label} ${DIRS[activeScenario.entryDir].symbol} 방향!)`
+            : '';
+          updateStatusUI(
+            `💡 센서 #${newlyLitSensor.id} 점등!${gateHint} 화살표를 눌러 방향을 바꿔주세요!`,
+            'lit'
+          );
+          updateControlBarUI();
+        } else if (closestLitSensor && phase === 'PLAYING') {
+          if (selectedSensorId !== closestLitSensor.id && !getSensorById(selectedSensorId)?.lit) {
+            selectedSensorId = closestLitSensor.id;
+            updateControlBarUI();
+          }
+        }
+
+        if (phase === 'PLAYING' || phase === 'AI_AUTO_RUN') {
+          if (panther.waitTimer > 0) {
+            panther.waitTimer -= dt;
+            return;
+          }
+
+          if (panther.progress >= 1) {
+            chooseNextTile();
+          }
+
+          if (phase !== 'PLAYING' && phase !== 'AI_AUTO_RUN') return;
+
+          const nearLit = phase === 'PLAYING' && !!closestLitSensor;
+          // AI 자동 수행 시범은 느긋하고 선명하게 감상할 수 있도록 시네마틱 속도로 재생!
+          const baseSpeed = phase === 'AI_AUTO_RUN' ? 1.85 : SPEED_MAP[speedMode];
+          const moveSpeed = nearLit ? baseSpeed * 0.72 : baseSpeed;
+
+          panther.progress = Math.min(1, panther.progress + moveSpeed * dt);
+          panther.x = panther.fromC + (panther.toC - panther.fromC) * panther.progress;
+          panther.y = panther.fromR + (panther.toR - panther.fromR) * panther.progress;
+          panther.walkPhase += dt * moveSpeed * 6.5;
+
+          if (panther.progress >= 1) {
+            panther.x = panther.toC;
+            panther.y = panther.toR;
+            chooseNextTile();
+          }
+        }
+
+        // 미션 1: AI 수호 로봇 (플레이: 방향키 / AI 시범: 자율 출동) & 밀렵꾼 출현·퇴치
+        updatePantherRobotAndPoacher(dt);
+      }
+
+      function spawnPantherPoacher(isDemo = false) {
+        const candidates = [
+          { c: 2, r: 1 }, { c: 5, r: 1 }, { c: 8, r: 1 },
+          { c: 2, r: 5 }, { c: 5, r: 5 }, { c: 8, r: 5 },
+          { c: 1, r: 3 }, { c: 9, r: 3 },
+        ];
+        let best = candidates[0];
+        let bestScore = -1;
+        for (const cand of candidates) {
+          const dPanther = Math.hypot(cand.c - panther.x, cand.r - panther.y);
+          const dRobot = Math.hypot(cand.c - guardRobot.x, cand.r - guardRobot.y);
+          // 시범 모드에서는 로봇과 적당한 거리(2.5~4.5)에 등장해 추격 장면이 멋지게 보이게!
+          const score = isDemo
+            ? Math.min(dPanther, 4.0) + (dRobot > 2.2 && dRobot < 5.0 ? 4.0 : 1.0) + Math.random()
+            : Math.min(dPanther, 4.5) + Math.min(dRobot, 4.5) + Math.random() * 1.4;
+          if (score > bestScore) {
+            bestScore = score;
+            best = cand;
+          }
+        }
+        pantherPoacher.active = true;
+        pantherPoacher.x = best.c;
+        pantherPoacher.y = best.r;
+        pantherPoacher.facing = panther.x >= best.c ? 1 : -1;
+        pantherPoacher.walkPhase = 0;
+        pantherPoacher.scareCooldown = 0;
+        sfx.poacherAlert();
+        spawnParticles(best.c + 0.5, best.r + 0.5, '#ff595e', 14, 1.4);
+        if (!isDemo) {
+          updateStatusUI(
+            '🚨 밀렵꾼이 흑표범을 노리고 나타났습니다! 방향키(↑↓←→/WASD)로 AI 로봇을 이동해 닿아 퇴치하세요!',
+            'lit'
+          );
+        }
+      }
+
+      function updatePantherRobotAndPoacher(dt) {
+        // 퇴치 완료 동심원 이펙트 수명 업데이트
+        for (let i = pantherPoacher.defeatRings.length - 1; i >= 0; i--) {
+          const ring = pantherPoacher.defeatRings[i];
+          ring.life -= dt;
+          if (ring.life <= 0) pantherPoacher.defeatRings.splice(i, 1);
+        }
+
+        // 미션 실패 점등 중에는 현재 위치 유지 (접촉 장면 & 점등 연출 선명하게 표시)
+        if (phase === 'MISSION_FAIL') return;
+
+        if (phase !== 'PLAYING' && phase !== 'AI_AUTO_RUN') {
+          pantherPoacher.active = false;
+          return;
+        }
+
+        // 1) AI 수호 로봇 이동 (플레이 중: 방향키 / AI 자동 수행 중: AI 자율 출동!)
+        let ix = 0;
+        let iy = 0;
+        if (phase === 'PLAYING') {
+          ix = (droneKeys.RIGHT ? 1 : 0) - (droneKeys.LEFT ? 1 : 0);
+          iy = (droneKeys.DOWN ? 1 : 0) - (droneKeys.UP ? 1 : 0);
+        } else if (phase === 'AI_AUTO_RUN') {
+          // 밀렵꾼이 있으면 밀렵꾼에게 자동 돌진, 없으면 흑표범 옆을 안전하게 호위!
+          const targetX = pantherPoacher.active ? pantherPoacher.x : Math.max(0.6, Math.min(COLS - 1.6, panther.x));
+          const targetY = pantherPoacher.active ? pantherPoacher.y : Math.max(0.6, Math.min(ROWS - 1.6, panther.y - 0.9));
+          const dx = targetX - guardRobot.x;
+          const dy = targetY - guardRobot.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.12) {
+            const gain = pantherPoacher.active ? 1.0 : Math.min(1, dist / 1.4);
+            ix = (dx / dist) * gain;
+            iy = (dy / dist) * gain;
+          }
+        }
+
+        const len = Math.hypot(ix, iy);
+        if (len > 1) { ix /= len; iy /= len; }
+
+        const robotAccel = phase === 'AI_AUTO_RUN' ? 20.0 : 18.0;
+        const robotMaxSpd = phase === 'AI_AUTO_RUN' ? 4.2 : 4.5;
+        guardRobot.vx += ix * robotAccel * dt;
+        guardRobot.vy += iy * robotAccel * dt;
+        const damp = Math.exp(-5.2 * dt);
+        guardRobot.vx *= damp;
+        guardRobot.vy *= damp;
+        const rSpd = Math.hypot(guardRobot.vx, guardRobot.vy);
+        if (rSpd > robotMaxSpd) {
+          guardRobot.vx = (guardRobot.vx / rSpd) * robotMaxSpd;
+          guardRobot.vy = (guardRobot.vy / rSpd) * robotMaxSpd;
+        }
+        if (Math.abs(guardRobot.vx) > 0.15) {
+          guardRobot.facing = guardRobot.vx > 0 ? 1 : -1;
+        }
+        guardRobot.x = Math.max(0.2, Math.min(COLS - 1.2, guardRobot.x + guardRobot.vx * dt));
+        guardRobot.y = Math.max(0.2, Math.min(ROWS - 1.2, guardRobot.y + guardRobot.vy * dt));
+
+        // 2) 밀렵꾼 출현 타이머 (플레이 모드 전용; AI 시범은 beginAIAutoSequence에서 연출)
+        if (!pantherPoacher.active) {
+          if (phase === 'PLAYING') {
+            pantherPoacher.spawnTimer -= dt;
+            if (pantherPoacher.spawnTimer <= 0) {
+              spawnPantherPoacher(false);
+            }
+          }
+          return;
+        }
+
+        // 밀렵꾼이 흑표범 쪽으로 천천히 다가감
+        const dx = panther.x - pantherPoacher.x;
+        const dy = panther.y - pantherPoacher.y;
+        const distP = Math.hypot(dx, dy);
+        if (distP > 0.1) {
+          const poacherSpd =
+            phase === 'AI_AUTO_RUN'
+              ? 0.35
+              : speedMode === 'slow'
+              ? 0.42
+              : speedMode === 'fast'
+              ? 0.68
+              : 0.54;
+          pantherPoacher.x += (dx / distP) * poacherSpd * dt;
+          pantherPoacher.y += (dy / distP) * poacherSpd * dt;
+          pantherPoacher.facing = dx >= 0 ? 1 : -1;
+          pantherPoacher.walkPhase += dt * 7.5;
+        }
+
+        // 플레이 중 밀렵꾼과 흑표범이 닿으면 → 흑표범 점등 + 미션 실패 + 게임 리셋!
+        if (phase === 'PLAYING' && distP <= 0.56) {
+          triggerMissionFail('PANTHER');
+          return;
+        }
+
+        // 3) AI 로봇이 밀렵꾼에게 닿으면 퇴치 해결!
+        const distR = Math.hypot(guardRobot.x - pantherPoacher.x, guardRobot.y - pantherPoacher.y);
+        if (distR <= 0.66) {
+          const px = pantherPoacher.x;
+          const py = pantherPoacher.y;
+          pantherPoacher.active = false;
+          if (phase === 'PLAYING') {
+            pantherPoacher.defeatedCount++;
+            pantherPoacher.spawnTimer = 6.2 + Math.random() * 2.5;
+          }
+          pantherPoacher.defeatRings.push({
+            x: px,
+            y: py,
+            life: 1.7,
+            maxLife: 1.7,
+            label: phase === 'AI_AUTO_RUN' ? '🤖 AI 로봇 자동 퇴치!' : '🛡️ 밀렵꾼 퇴치 완료!',
+          });
+          sfx.poacherDefeat();
+          spawnParticles(px + 0.5, py + 0.5, '#38e59d', 24, 1.9);
+          spawnParticles(px + 0.5, py + 0.5, '#38d9ff', 16, 1.6);
+          if (phase === 'AI_AUTO_RUN') {
+            aiBannerNote.textContent = '✅ AI 로봇이 밀렵꾼을 자동 퇴치했습니다! 블랙팬서를 우리로 안전하게 안내합니다...';
+          } else {
+            updateStatusUI(
+              `🛡️ 밀렵꾼 퇴치 성공! 흑표범을 안전하게 보호했습니다! (퇴치: ${pantherPoacher.defeatedCount}명)`,
+              'normal'
+            );
+          }
+        }
+      }
+
+      // ============================================================
+      // 11. 캔버스 렌더링 (16:9 와이드 대응)
+      // ============================================================
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        introCanvas.width = Math.round(rect.width * dpr);
+        introCanvas.height = Math.round(rect.height * dpr);
+        logicalW = rect.width;
+        logicalH = rect.height;
+        tileSize = Math.min(logicalW / COLS, logicalH / ROWS);
+        offsetX = (logicalW - COLS * tileSize) / 2;
+        offsetY = (logicalH - ROWS * tileSize) / 2;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawBackground() {
+        const grad = ctx.createLinearGradient(0, 0, logicalW, logicalH);
+        grad.addColorStop(0, '#16452d');
+        grad.addColorStop(0.55, '#1b5537');
+        grad.addColorStop(1, '#133a27');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, logicalW, logicalH);
+
+        ctx.save();
+        const rayGrad = ctx.createLinearGradient(0, 0, logicalW * 0.65, logicalH);
+        rayGrad.addColorStop(0, 'rgba(180, 255, 200, 0.08)');
+        rayGrad.addColorStop(1, 'rgba(180, 255, 200, 0)');
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(logicalW * 0.45, 0);
+        ctx.lineTo(logicalW * 0.72, logicalH);
+        ctx.lineTo(logicalW * 0.18, logicalH);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawPaths() {
+        const ts = tileSize;
+        const pad = ts * 0.16;
+
+        ctx.fillStyle = '#5c462e';
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const t = currentMap[r][c];
+            if (t === 1 || t === 2 || t === 3) {
+              drawRoundedRect(c * ts + pad - 3, r * ts + pad - 3, ts - pad * 2 + 6, ts - pad * 2 + 6, ts * 0.22);
+              ctx.fill();
+              if (c + 1 < COLS && currentMap[r][c + 1] > 0) {
+                ctx.fillRect((c + 0.5) * ts, r * ts + pad - 3, ts, ts - pad * 2 + 6);
+              }
+              if (r + 1 < ROWS && currentMap[r + 1][c] > 0) {
+                ctx.fillRect(c * ts + pad - 3, (r + 0.5) * ts, ts - pad * 2 + 6, ts);
+              }
+            }
+          }
+        }
+
+        ctx.fillStyle = '#c8a675';
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const t = currentMap[r][c];
+            if (t === 1 || t === 2 || t === 3) {
+              drawRoundedRect(c * ts + pad, r * ts + pad, ts - pad * 2, ts - pad * 2, ts * 0.19);
+              ctx.fill();
+              if (c + 1 < COLS && currentMap[r][c + 1] > 0) {
+                ctx.fillRect((c + 0.5) * ts, r * ts + pad, ts, ts - pad * 2);
+              }
+              if (r + 1 < ROWS && currentMap[r + 1][c] > 0) {
+                ctx.fillRect(c * ts + pad, (r + 0.5) * ts, ts - pad * 2, ts);
+              }
+            }
+          }
+        }
+
+        ctx.fillStyle = 'rgba(130, 96, 56, 0.28)';
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (currentMap[r][c] === 1) {
+              ctx.beginPath();
+              ctx.arc((c + 0.35) * ts, (r + 0.42) * ts, ts * 0.035, 0, Math.PI * 2);
+              ctx.arc((c + 0.65) * ts, (r + 0.58) * ts, ts * 0.03, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      }
+
+      function drawRainforestTrees() {
+        const ts = tileSize;
+        for (const t of treeDecor) {
+          const cx = (t.c + 0.5) * ts;
+          const cy = (t.r + 0.5) * ts;
+          const sc = t.scale;
+          const sway = Math.sin(animTime * 1.6 + t.seed) * ts * 0.022;
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(sc, sc);
+
+          ctx.fillStyle = 'rgba(5, 22, 13, 0.4)';
+          ctx.beginPath();
+          ctx.ellipse(ts * 0.04, ts * 0.24, ts * 0.35, ts * 0.16, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#4e3422';
+          ctx.fillRect(-ts * 0.055, ts * 0.02, ts * 0.11, ts * 0.24);
+
+          const layers = [
+            { dx: -0.19, dy: -0.02, rad: 0.21, col: '#135c36' },
+            { dx: 0.19, dy: -0.02, rad: 0.2, col: '#176b3e' },
+            { dx: 0, dy: -0.16, rad: 0.24, col: '#1f834c' },
+            { dx: -0.07, dy: -0.2, rad: 0.14, col: '#2ea05f' },
+          ];
+          for (const l of layers) {
+            ctx.fillStyle = l.col;
+            ctx.beginPath();
+            ctx.arc(l.dx * ts + sway, l.dy * ts, l.rad * ts, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (t.hasFlower) {
+            ctx.fillStyle = t.flowerColor;
+            ctx.beginPath();
+            ctx.arc(ts * 0.15 + sway, ts * 0.05, ts * 0.05, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fff8d6';
+            ctx.beginPath();
+            ctx.arc(ts * 0.15 + sway, ts * 0.05, ts * 0.02, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function drawScientistsCampAndEnclosure() {
+        const ts = tileSize;
+        const sc = activeScenario;
+        const enc = sc.enclosure;
+        const tent = sc.tent;
+        const sci = sc.scientist;
+
+        const gateSensor = getSensorAt(sc.gate.c, sc.gate.r);
+        const gateReady =
+          (gateSensor && gateSensor.dirIndex === sc.entryDir) ||
+          phase === 'AI_AUTO_RUN' ||
+          phase === 'GAME_OVER';
+
+        ctx.save();
+
+        const minC = Math.min(enc.c, tent.c, sci.c);
+        const maxC = Math.max(enc.c, tent.c, sci.c);
+        const minR = Math.min(enc.r, tent.r, sci.r);
+        const maxR = Math.max(enc.r, tent.r, sci.r);
+        drawRoundedRect(
+          minC * ts + ts * 0.04,
+          minR * ts + ts * 0.04,
+          (maxC - minC + 1) * ts - ts * 0.08,
+          (maxR - minR + 1) * ts - ts * 0.08,
+          ts * 0.18
+        );
+        ctx.fillStyle = 'rgba(18, 72, 52, 0.72)';
+        ctx.fill();
+        ctx.strokeStyle = gateReady ? 'rgba(82, 255, 181, 0.65)' : 'rgba(118, 240, 185, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 연구 텐트 & AI 모니터
+        const tx = tent.c * ts + ts * 0.1;
+        const ty = tent.r * ts + ts * 0.12;
+        const tw = ts * 0.8;
+        const th = ts * 0.74;
+
+        ctx.fillStyle = '#e8f5ee';
+        ctx.beginPath();
+        ctx.moveTo(tx, ty + th * 0.44);
+        ctx.lineTo(tx + tw * 0.5, ty);
+        ctx.lineTo(tx + tw, ty + th * 0.44);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#cde6da';
+        ctx.fillRect(tx + tw * 0.08, ty + th * 0.44, tw * 0.84, th * 0.56);
+
+        const screenColor =
+          phase === 'AI_ANNOUNCE' || phase === 'AI_AUTO_RUN' || phase === 'GAME_OVER'
+            ? '#38d9ff'
+            : '#38e59d';
+        ctx.fillStyle = '#0d2621';
+        drawRoundedRect(tx + tw * 0.18, ty + th * 0.52, tw * 0.64, th * 0.36, 4);
+        ctx.fill();
+        ctx.fillStyle = screenColor;
+        ctx.font = `900 ${Math.max(9, ts * 0.13)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(
+          successCount >= 3 ? 'AI ON!' : `AI ${successCount}/3`,
+          tx + tw * 0.5,
+          ty + th * 0.7
+        );
+
+        // 과학자들의 보호 우리
+        const pad = ts * 0.08;
+        const encX = enc.c * ts + pad;
+        const encY = enc.r * ts + pad;
+        const encW = ts - pad * 2;
+        const encH = ts - pad * 2;
+
+        drawRoundedRect(encX, encY, encW, encH, ts * 0.15);
+        ctx.fillStyle = gateReady ? '#297553' : '#23503b';
+        ctx.fill();
+        ctx.strokeStyle = gateReady ? '#52ffb5' : '#b2dfc6';
+        ctx.lineWidth = gateReady ? 3.5 : 2.6;
+        ctx.stroke();
+
+        if (gateReady && gateClosed < 0.5) {
+          const glowPulse = 0.16 + 0.1 * Math.sin(animTime * 5);
+          ctx.fillStyle = `rgba(82, 255, 181, ${glowPulse})`;
+          drawRoundedRect(encX + 5, encY + 5, encW - 10, encH - 10, ts * 0.1);
+          ctx.fill();
+        }
+
+        ctx.strokeStyle = '#e0bc7e';
+        ctx.lineWidth = 2.6;
+        const drawBar = (x1, y1, x2, y2) => {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        };
+
+        const openSide =
+          sc.entryDir === 0 ? 'BOTTOM' :
+          sc.entryDir === 1 ? 'TOP' :
+          sc.entryDir === 2 ? 'RIGHT' : 'LEFT';
+
+        for (let i = 1; i <= 3; i++) {
+          const t = i / 4;
+          if (openSide !== 'TOP') drawBar(encX + encW * t, encY, encX + encW * t, encY + ts * 0.11);
+          if (openSide !== 'BOTTOM') drawBar(encX + encW * t, encY + encH - ts * 0.11, encX + encW * t, encY + encH);
+          if (openSide !== 'LEFT') drawBar(encX, encY + encH * t, encX + ts * 0.11, encY + encH * t);
+          if (openSide !== 'RIGHT') drawBar(encX + encW - ts * 0.11, encY + encH * t, encX + encW, encY + encH * t);
+        }
+
+        ctx.strokeStyle = gateClosed > 0.5 ? '#ffca3a' : gateReady ? '#52ffb5' : 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = gateClosed > 0.5 ? 4.5 : 3;
+        const dFrac = 0.22;
+        if (openSide === 'LEFT') {
+          if (gateClosed > 0.5) drawBar(encX, encY + encH * dFrac, encX, encY + encH * (1 - dFrac));
+          else {
+            drawBar(encX, encY + encH * dFrac, encX - ts * 0.1, encY + encH * dFrac - ts * 0.08);
+            drawBar(encX, encY + encH * (1 - dFrac), encX - ts * 0.1, encY + encH * (1 - dFrac) + ts * 0.08);
+          }
+        } else if (openSide === 'RIGHT') {
+          if (gateClosed > 0.5) drawBar(encX + encW, encY + encH * dFrac, encX + encW, encY + encH * (1 - dFrac));
+          else {
+            drawBar(encX + encW, encY + encH * dFrac, encX + encW + ts * 0.1, encY + encH * dFrac - ts * 0.08);
+            drawBar(encX + encW, encY + encH * (1 - dFrac), encX + encW + ts * 0.1, encY + encH * (1 - dFrac) + ts * 0.08);
+          }
+        } else if (openSide === 'BOTTOM') {
+          if (gateClosed > 0.5) drawBar(encX + encW * dFrac, encY + encH, encX + encW * (1 - dFrac), encY + encH);
+          else {
+            drawBar(encX + encW * dFrac, encY + encH, encX + encW * dFrac - ts * 0.08, encY + encH + ts * 0.1);
+            drawBar(encX + encW * (1 - dFrac), encY + encH, encX + encW * (1 - dFrac) + ts * 0.08, encY + encH + ts * 0.1);
+          }
+        } else if (openSide === 'TOP') {
+          if (gateClosed > 0.5) drawBar(encX + encW * dFrac, encY, encX + encW * (1 - dFrac), encY);
+          else {
+            drawBar(encX + encW * dFrac, encY, encX + encW * dFrac - ts * 0.08, encY - ts * 0.1);
+            drawBar(encX + encW * (1 - dFrac), encY, encX + encW * (1 - dFrac) + ts * 0.08, encY - ts * 0.1);
+          }
+        }
+
+        const entryD = DIRS[sc.entryDir];
+        ctx.fillStyle = gateReady ? '#b8ffe0' : '#e6f5ee';
+        ctx.font = `900 ${Math.max(10, ts * 0.145)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('과학자', (enc.c + 0.5) * ts, (enc.r + 0.38) * ts);
+        ctx.fillText(`우리 ${entryD.symbol}`, (enc.c + 0.5) * ts, (enc.r + 0.62) * ts);
+
+        drawScientist((sci.c + 0.5) * ts, (sci.r + 0.58) * ts, ts, 0);
+
+        ctx.restore();
+      }
+
+      function drawScientist(cx, cy, ts, variant) {
+        const bounce = scientistCheer > 0 ? Math.abs(Math.sin(animTime * 9 + variant)) * ts * 0.12 : 0;
+        const y = cy - bounce;
+
+        ctx.fillStyle = '#f4f9f7';
+        drawRoundedRect(cx - ts * 0.18, y - ts * 0.04, ts * 0.36, ts * 0.35, ts * 0.08);
+        ctx.fill();
+
+        ctx.fillStyle = '#38b6ff';
+        ctx.fillRect(cx - ts * 0.055, y - ts * 0.02, ts * 0.11, ts * 0.23);
+
+        ctx.strokeStyle = '#f4f9f7';
+        ctx.lineWidth = ts * 0.08;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (scientistCheer > 0) {
+          ctx.moveTo(cx - ts * 0.17, y + ts * 0.04);
+          ctx.lineTo(cx - ts * 0.3, y - ts * 0.18);
+          ctx.moveTo(cx + ts * 0.17, y + ts * 0.04);
+          ctx.lineTo(cx + ts * 0.3, y - ts * 0.18);
+        } else {
+          ctx.moveTo(cx - ts * 0.17, y + ts * 0.04);
+          ctx.lineTo(cx - ts * 0.25, y + ts * 0.19);
+          ctx.moveTo(cx + ts * 0.17, y + ts * 0.04);
+          ctx.lineTo(cx + ts * 0.25, y + ts * 0.19);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffdbbe';
+        ctx.beginPath();
+        ctx.arc(cx, y - ts * 0.17, ts * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#2f241f';
+        ctx.beginPath();
+        ctx.arc(cx, y - ts * 0.21, ts * 0.16, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#1d3557';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx - ts * 0.055, y - ts * 0.16, ts * 0.04, 0, Math.PI * 2);
+        ctx.arc(cx + ts * 0.055, y - ts * 0.16, ts * 0.04, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#9e4747';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(cx, y - ts * 0.105, ts * 0.042, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+      }
+
+      function drawSensors() {
+        const ts = tileSize;
+
+        for (const s of sensors) {
+          const cx = (s.c + 0.5) * ts;
+          const cy = (s.r + 0.5) * ts;
+          const isSelected = s.id === selectedSensorId && phase === 'PLAYING';
+          const isAI = s.aiControlled && (phase === 'AI_AUTO_RUN' || phase === 'GAME_OVER');
+
+          if (s.lit) {
+            const wave1 = (s.pulse % (Math.PI * 2)) / (Math.PI * 2);
+            const wave2 = ((s.pulse + Math.PI) % (Math.PI * 2)) / (Math.PI * 2);
+            const ringColor = isAI ? '56, 217, 255' : '255, 202, 58';
+
+            [wave1, wave2].forEach((w) => {
+              ctx.beginPath();
+              ctx.arc(cx, cy, ts * (0.28 + w * 0.42), 0, Math.PI * 2);
+              ctx.strokeStyle = `rgba(${ringColor}, ${(1 - w) * 0.72})`;
+              ctx.lineWidth = 3;
+              ctx.stroke();
+            });
+
+            const glow = ctx.createRadialGradient(cx, cy, ts * 0.08, cx, cy, ts * 0.55);
+            glow.addColorStop(0, isAI ? 'rgba(56, 217, 255, 0.48)' : 'rgba(255, 202, 58, 0.48)');
+            glow.addColorStop(1, 'rgba(255, 202, 58, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(cx, cy, ts * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (s.isGate && !isAI) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(82, 255, 181, 0.65)';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, ts * 0.39, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (isSelected || (s.id === hoveredSensorId && phase === 'PLAYING')) {
+            ctx.save();
+            ctx.strokeStyle = isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.55)';
+            ctx.lineWidth = isSelected ? 2.5 : 2;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.arc(cx, cy, ts * 0.44, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          const padRadius = ts * 0.33;
+          ctx.beginPath();
+          ctx.arc(cx, cy, padRadius, 0, Math.PI * 2);
+
+          if (isAI) {
+            ctx.fillStyle = '#083a52';
+            ctx.strokeStyle = '#38d9ff';
+          } else if (s.lit) {
+            ctx.fillStyle = '#3b2c06';
+            ctx.strokeStyle = '#ffca3a';
+          } else if (s.dirIndex !== null) {
+            ctx.fillStyle = '#123d2b';
+            ctx.strokeStyle = '#38e59d';
+          } else {
+            ctx.fillStyle = '#263830';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+          }
+          ctx.lineWidth = s.lit || s.flash > 0 ? 3.5 : 2.2;
+          ctx.fill();
+          ctx.stroke();
+
+          if (s.flash > 0) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, padRadius + (1 - s.flash) * ts * 0.18, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${s.flash * 0.85})`;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+          }
+
+          if (s.dirIndex !== null) {
+            const d = DIRS[s.dirIndex];
+            const valid = canSensorPointDir(s, s.dirIndex);
+            const arrowColor = isAI
+              ? '#64ebff'
+              : !valid
+              ? '#ff6b6b'
+              : s.lit
+              ? '#ffe169'
+              : '#53ffb6';
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(d.angle);
+
+            ctx.fillStyle = arrowColor;
+            ctx.beginPath();
+            ctx.moveTo(ts * 0.21, 0);
+            ctx.lineTo(-ts * 0.02, -ts * 0.16);
+            ctx.lineTo(-ts * 0.02, -ts * 0.065);
+            ctx.lineTo(-ts * 0.19, -ts * 0.065);
+            ctx.lineTo(-ts * 0.19, ts * 0.065);
+            ctx.lineTo(-ts * 0.02, ts * 0.065);
+            ctx.lineTo(-ts * 0.02, ts * 0.16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+            drawRoundedRect(cx + ts * 0.14, cy + ts * 0.14, ts * 0.24, ts * 0.2, 5);
+            ctx.fill();
+            ctx.fillStyle = arrowColor;
+            ctx.font = `900 ${Math.max(9, ts * 0.125)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(d.label, cx + ts * 0.26, cy + ts * 0.24);
+          } else {
+            ctx.fillStyle = s.lit ? '#ffda66' : s.isGate ? '#8cffca' : 'rgba(255, 255, 255, 0.48)';
+            ctx.font = `800 ${Math.max(10, ts * 0.13)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(s.lit ? '클릭!' : s.isGate ? '입구' : '센서', cx, cy);
+          }
+
+          const ledX = cx - ts * 0.26;
+          const ledY = cy - ts * 0.26;
+          ctx.fillStyle = '#182420';
+          ctx.beginPath();
+          ctx.arc(ledX, ledY, ts * 0.085, 0, Math.PI * 2);
+          ctx.fill();
+
+          const ledOn = s.lit || isAI;
+          ctx.fillStyle = isAI
+            ? '#38d9ff'
+            : ledOn
+            ? Math.sin(animTime * 12) > 0
+              ? '#ff4d4f'
+              : '#ffca3a'
+            : '#4d665b';
+          ctx.beginPath();
+          ctx.arc(ledX, ledY, ts * 0.055, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(10, 24, 18, 0.78)';
+          drawRoundedRect(cx + ts * 0.14, cy - ts * 0.36, ts * 0.26, ts * 0.18, 4);
+          ctx.fill();
+          ctx.fillStyle = s.lit ? '#ffca3a' : '#b7decb';
+          ctx.font = `800 ${Math.max(8, ts * 0.102)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`#${s.id}`, cx + ts * 0.27, cy - ts * 0.27);
+        }
+      }
+
+      function drawBlackPanther() {
+        const ts = tileSize;
+        const cx = (panther.x + 0.5) * ts;
+        const cy = (panther.y + 0.5) * ts;
+        const walk = Math.sin(panther.walkPhase);
+        const bob = Math.abs(Math.cos(panther.walkPhase)) * ts * 0.035;
+
+        ctx.save();
+        ctx.translate(cx, cy - bob);
+
+        // 밀렵꾼과 닿았을 때 흑표범 비상 점등 효과!
+        if (phase === 'MISSION_FAIL') {
+          const blinkOn = Math.sin(animTime * 22) > 0;
+          const glow = ctx.createRadialGradient(0, 0, ts * 0.1, 0, 0, ts * 0.82);
+          glow.addColorStop(0, blinkOn ? 'rgba(255, 77, 79, 0.72)' : 'rgba(255, 202, 58, 0.65)');
+          glow.addColorStop(1, 'rgba(255, 77, 79, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, ts * 0.82, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = blinkOn ? '#ff4d4f' : '#ffca3a';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(0, 0, ts * (0.48 + (blinkOn ? 0.1 : 0)), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, ts * 0.25 + bob, ts * 0.27, ts * 0.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.scale(panther.facing, 1);
+
+        const tailWag = Math.sin(animTime * 7) * ts * 0.07;
+        ctx.strokeStyle = '#14171a';
+        ctx.lineWidth = ts * 0.085;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-ts * 0.22, ts * 0.04);
+        ctx.quadraticCurveTo(-ts * 0.38, ts * 0.14 + tailWag, -ts * 0.42, -ts * 0.02 + tailWag);
+        ctx.stroke();
+
+        const legSwing = walk * ts * 0.075;
+        ctx.strokeStyle = '#101316';
+        ctx.lineWidth = ts * 0.088;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-ts * 0.16, ts * 0.08);
+        ctx.lineTo(-ts * 0.18 - legSwing, ts * 0.24);
+        ctx.moveTo(-ts * 0.08, ts * 0.08);
+        ctx.lineTo(-ts * 0.08 + legSwing, ts * 0.24);
+        ctx.moveTo(ts * 0.1, ts * 0.08);
+        ctx.lineTo(ts * 0.12 + legSwing, ts * 0.24);
+        ctx.moveTo(ts * 0.18, ts * 0.07);
+        ctx.lineTo(ts * 0.26 - legSwing * 0.6, ts * 0.22);
+        ctx.stroke();
+
+        ctx.fillStyle = '#181b1f';
+        ctx.beginPath();
+        ctx.ellipse(-ts * 0.01, ts * 0.03, ts * 0.25, ts * 0.135, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.lineWidth = ts * 0.025;
+        ctx.beginPath();
+        ctx.arc(-ts * 0.04, -ts * 0.02, ts * 0.12, -Math.PI * 0.85, -Math.PI * 0.15);
+        ctx.stroke();
+
+        ctx.fillStyle = '#14171a';
+        ctx.beginPath();
+        ctx.ellipse(ts * 0.23, -ts * 0.08, ts * 0.165, ts * 0.135, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#101316';
+        ctx.beginPath();
+        ctx.ellipse(ts * 0.14, -ts * 0.22, ts * 0.06, ts * 0.105, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(ts * 0.28, -ts * 0.2, ts * 0.055, ts * 0.095, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = panther.bubbleType === 'ai' ? '#5ef0ff' : '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(ts * 0.24, -ts * 0.11, ts * 0.035, ts * 0.024, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#090b0d';
+        ctx.beginPath();
+        ctx.arc(ts * 0.25, -ts * 0.11, ts * 0.013, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#d62828';
+        ctx.beginPath();
+        ctx.moveTo(ts * 0.21, -ts * 0.035);
+        ctx.lineTo(ts * 0.34, -ts * 0.04);
+        ctx.quadraticCurveTo(ts * 0.29, ts * 0.03, ts * 0.21, -ts * 0.01);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+
+        const floatY = Math.sin(animTime * 4.5) * ts * 0.035;
+        const bx = 0;
+        const by = (panther.y < 0.6 ? ts * 0.42 : -ts * 0.44) + floatY;
+        const br = ts * 0.175;
+
+        ctx.save();
+        const failBlink = phase === 'MISSION_FAIL' && Math.sin(animTime * 22) > 0;
+        ctx.fillStyle =
+          phase === 'MISSION_FAIL'
+            ? failBlink
+              ? '#ff4d4f'
+              : '#ffca3a'
+            : panther.bubbleType === 'ai'
+            ? '#083a52'
+            : panther.bubbleType === 'happy'
+            ? '#13573b'
+            : panther.bubbleType === 'guided'
+            ? '#214d28'
+            : '#fffdf7';
+        ctx.strokeStyle =
+          phase === 'MISSION_FAIL'
+            ? '#ffffff'
+            : panther.bubbleType === 'ai'
+            ? '#38d9ff'
+            : panther.bubbleType === 'happy'
+            ? '#52ffb5'
+            : panther.bubbleType === 'guided'
+            ? '#ffca3a'
+            : '#14171a';
+        ctx.lineWidth = 2.4;
+
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        if (panther.y < 0.6) {
+          ctx.moveTo(bx - ts * 0.05, by - br + 2);
+          ctx.lineTo(bx, by - br - ts * 0.08);
+          ctx.lineTo(bx + ts * 0.06, by - br + 2);
+        } else {
+          ctx.moveTo(bx - ts * 0.05, by + br - 2);
+          ctx.lineTo(bx, by + br + ts * 0.09);
+          ctx.lineTo(bx + ts * 0.06, by + br - 2);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle =
+          panther.bubbleType === 'sos'
+            ? '#14171a'
+            : panther.bubbleType === 'ai'
+            ? '#70eeff'
+            : '#ffffff';
+        ctx.font = `900 ${Math.max(10, ts * 0.135)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(panther.bubbleText, bx, by + 1);
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      function drawFirefliesAndParticles() {
+        const ts = tileSize;
+
+        for (const f of fireflies) {
+          const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(f.phase));
+          ctx.fillStyle = `rgba(180, 255, 160, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(f.x * ts, f.y * ts, f.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (const p of particles) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x * ts, p.y * ts, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // 공용 밀렵꾼 캐릭터 드로잉 (미션 1, 미션 2 공통 사용)
+      function drawPoacherCharacter(cx, cy, size, facing, walkPhase, labelText = '밀렵꾼') {
+        const bob = Math.abs(Math.sin(walkPhase)) * size * 0.04;
+        ctx.save();
+        ctx.translate(cx, cy - bob);
+
+        // 바닥 그림자
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, size * 0.34 + bob, size * 0.28, size * 0.11, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.scale(facing, 1);
+
+        // 다리 (걷는 애니메이션)
+        const leg = Math.sin(walkPhase) * size * 0.08;
+        ctx.strokeStyle = '#2d3129';
+        ctx.lineWidth = size * 0.095;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.08, size * 0.14);
+        ctx.lineTo(-size * 0.09 - leg, size * 0.32);
+        ctx.moveTo(size * 0.08, size * 0.14);
+        ctx.lineTo(size * 0.09 + leg, size * 0.32);
+        ctx.stroke();
+
+        // 위장 조끼 몸통
+        ctx.fillStyle = '#5a4632';
+        drawRoundedRect(-size * 0.19, -size * 0.1, size * 0.38, size * 0.3, size * 0.09);
+        ctx.fill();
+        ctx.fillStyle = '#3d4f2f';
+        ctx.fillRect(-size * 0.14, -size * 0.06, size * 0.28, size * 0.18);
+
+        // 사냥 그물/포획 장대
+        ctx.strokeStyle = '#8d6e63';
+        ctx.lineWidth = size * 0.055;
+        ctx.beginPath();
+        ctx.moveTo(size * 0.12, size * 0.04);
+        ctx.lineTo(size * 0.42, -size * 0.16);
+        ctx.stroke();
+        ctx.strokeStyle = '#ff8585';
+        ctx.lineWidth = size * 0.032;
+        ctx.beginPath();
+        ctx.ellipse(size * 0.46, -size * 0.19, size * 0.11, size * 0.075, -0.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 머리
+        ctx.fillStyle = '#f2c6a0';
+        ctx.beginPath();
+        ctx.arc(0, -size * 0.22, size * 0.155, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 검은 선글라스 (악당 느낌!)
+        ctx.fillStyle = '#181b1f';
+        drawRoundedRect(-size * 0.11, -size * 0.26, size * 0.1, size * 0.065, 2);
+        ctx.fill();
+        drawRoundedRect(size * 0.02, -size * 0.26, size * 0.1, size * 0.065, 2);
+        ctx.fill();
+
+        // 사냥 모자 (어두운 빨강/카키)
+        ctx.fillStyle = '#7f1d1d';
+        ctx.beginPath();
+        ctx.arc(0, -size * 0.28, size * 0.165, Math.PI, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#450a0a';
+        ctx.fillRect(-size * 0.18, -size * 0.3, size * 0.38, size * 0.05);
+
+        ctx.restore();
+
+        // 머리 위 경고 라벨
+        ctx.fillStyle = 'rgba(130, 18, 22, 0.9)';
+        drawRoundedRect(-size * 0.34, -size * 0.62, size * 0.68, size * 0.2, 6);
+        ctx.fill();
+        ctx.strokeStyle = '#ff6b6b';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = '#fff1f2';
+        ctx.font = `900 ${Math.max(9, size * 0.125)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`🚨 ${labelText}`, 0, -size * 0.52);
+
+        ctx.restore();
+      }
+
+      // 미션 1: AI 수호 로봇 렌더링 (플레이: 방향키 / AI 시범: 자율 출동)
+      function drawGuardRobot() {
+        if (phase === 'TITLE') return;
+        const ts = tileSize;
+        const cx = (guardRobot.x + 0.5) * ts;
+        const cy = (guardRobot.y + 0.5) * ts;
+        const hover = Math.sin(animTime * 5.2) * ts * 0.04;
+
+        // AI 자동 시범 중 밀렵꾼 출동 시 시안색 조준 연결선 표시
+        if (phase === 'AI_AUTO_RUN' && pantherPoacher.active) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56, 217, 255, 0.75)';
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo((pantherPoacher.x + 0.5) * ts, (pantherPoacher.y + 0.5) * ts);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(cx, cy + hover);
+
+        // 바닥 호버링 그림자 & 빛
+        ctx.fillStyle = 'rgba(56, 217, 255, 0.26)';
+        ctx.beginPath();
+        ctx.ellipse(0, ts * 0.29 - hover, ts * 0.25, ts * 0.09, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 안테나
+        ctx.strokeStyle = '#82eeff';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(0, -ts * 0.28);
+        ctx.lineTo(0, -ts * 0.38);
+        ctx.stroke();
+        ctx.fillStyle = '#38d9ff';
+        ctx.beginPath();
+        ctx.arc(0, -ts * 0.4, ts * 0.045, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 로봇 몸체
+        ctx.fillStyle = '#e7f8ff';
+        ctx.strokeStyle = '#38d9ff';
+        ctx.lineWidth = 2.2;
+        drawRoundedRect(-ts * 0.2, -ts * 0.05, ts * 0.4, ts * 0.28, ts * 0.1);
+        ctx.fill();
+        ctx.stroke();
+
+        // 가슴 방패/AI 마크
+        ctx.fillStyle = '#083344';
+        drawRoundedRect(-ts * 0.11, ts * 0.02, ts * 0.22, ts * 0.14, 4);
+        ctx.fill();
+        ctx.fillStyle = '#5ef0ff';
+        ctx.font = `900 ${Math.max(8, ts * 0.1)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('AI', 0, ts * 0.09);
+
+        // 로봇 머리
+        ctx.fillStyle = '#f2fbff';
+        ctx.strokeStyle = '#38d9ff';
+        ctx.lineWidth = 2.2;
+        drawRoundedRect(-ts * 0.22, -ts * 0.29, ts * 0.44, ts * 0.25, ts * 0.1);
+        ctx.fill();
+        ctx.stroke();
+
+        // LED 바이저 & 눈
+        ctx.fillStyle = '#07202b';
+        drawRoundedRect(-ts * 0.16, -ts * 0.24, ts * 0.32, ts * 0.15, ts * 0.06);
+        ctx.fill();
+        ctx.fillStyle = '#5ef0ff';
+        const eyeShift = guardRobot.facing * ts * 0.02;
+        ctx.beginPath();
+        ctx.arc(-ts * 0.065 + eyeShift, -ts * 0.165, ts * 0.032, 0, Math.PI * 2);
+        ctx.arc(ts * 0.065 + eyeShift, -ts * 0.165, ts * 0.032, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // 미션 1: 밀렵꾼 + 로봇 접근 시 동심원 + 퇴치 완료 동심원
+      function drawPantherPoacherAndRings() {
+        const ts = tileSize;
+
+        // 1) 퇴치 완료 동심원 파동 이펙트
+        for (const ring of pantherPoacher.defeatRings) {
+          const prog = 1 - ring.life / ring.maxLife;
+          const alpha = Math.max(0, ring.life / ring.maxLife);
+          const rx = (ring.x + 0.5) * ts;
+          const ry = (ring.y + 0.5) * ts;
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          for (let k = 0; k < 3; k++) {
+            const rad = ts * (0.28 + prog * 0.85 + k * 0.22);
+            ctx.strokeStyle = k === 0 ? '#52ffb5' : '#38d9ff';
+            ctx.lineWidth = 3.2 - k * 0.7;
+            ctx.beginPath();
+            ctx.arc(rx, ry, rad, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = 'rgba(6, 36, 24, 0.92)';
+          drawRoundedRect(rx - ts * 0.72, ry - ts * 0.18 - prog * ts * 0.25, ts * 1.44, ts * 0.34, 12);
+          ctx.fill();
+          ctx.strokeStyle = '#52ffb5';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = '#9effd5';
+          ctx.font = `900 ${Math.max(10, ts * 0.145)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(ring.label, rx, ry - ts * 0.01 - prog * ts * 0.25);
+          ctx.restore();
+        }
+
+        if (!pantherPoacher.active) return;
+
+        const px = (pantherPoacher.x + 0.5) * ts;
+        const py = (pantherPoacher.y + 0.5) * ts;
+        const distR = Math.hypot(guardRobot.x - pantherPoacher.x, guardRobot.y - pantherPoacher.y);
+        const nearRobot = distR <= 1.85;
+
+        // 2) 밀렵꾼 주변 경고 원 + 로봇이 옆으로 접근 시 생기는 동심원!
+        ctx.save();
+        if (nearRobot) {
+          // 3겹으로 반짝이는 동심원 (Concentric Circles!)
+          for (let k = 0; k < 3; k++) {
+            const pulse = ((animTime * 2.2 + k * 0.33) % 1);
+            const rad = ts * (0.38 + pulse * 0.72);
+            ctx.strokeStyle = `rgba(56, 229, 157, ${(1 - pulse) * 0.9})`;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(px, py, rad, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          // 기준 접촉 원
+          ctx.fillStyle = 'rgba(56, 229, 157, 0.16)';
+          ctx.beginPath();
+          ctx.arc(px, py, ts * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#52ffb5';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(px, py, ts * 0.65, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          // 평소 빨간 경고 점선 원
+          ctx.strokeStyle = 'rgba(255, 89, 94, 0.65)';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.arc(px, py, ts * 0.58 + Math.sin(animTime * 6) * ts * 0.04, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+
+        drawPoacherCharacter(px, py, ts * 0.92, pantherPoacher.facing, pantherPoacher.walkPhase, '밀렵꾼');
+      }
+
+      function render() {
+        if (currentMission === 'PARROT') {
+          renderParrotMission();
+          return;
+        }
+        ctx.clearRect(0, 0, logicalW, logicalH);
+        drawBackground();
+        ctx.save();
+        ctx.translate(offsetX, offsetY);
+        drawPaths();
+        drawRainforestTrees();
+        drawScientistsCampAndEnclosure();
+        drawSensors();
+        drawBlackPanther();
+        drawPantherPoacherAndRings();
+        drawGuardRobot();
+        drawFirefliesAndParticles();
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 12. 입력 이벤트 (미션 1 센서 클릭 + 미션 2 드론 가속 조종)
+      // ============================================================
+      const droneKeys = { UP: false, DOWN: false, LEFT: false, RIGHT: false };
+      const dronePointer = { active: false, x: 560, y: 315 };
+
+      function updateDronePointerFromClient(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        dronePointer.x = ((clientX - rect.left) / rect.width) * PARROT_WORLD_W;
+        dronePointer.y = ((clientY - rect.top) / rect.height) * PARROT_WORLD_H;
+      }
+
+      function handleCanvasPointer(clientX, clientY) {
+        if (phase !== 'PLAYING') return;
+        if (currentMission === 'PARROT') {
+          dronePointer.active = true;
+          updateDronePointerFromClient(clientX, clientY);
+          return;
+        }
+        const rect = canvas.getBoundingClientRect();
+        const gx = (clientX - rect.left - offsetX) / tileSize;
+        const gy = (clientY - rect.top - offsetY) / tileSize;
+
+        let best = null;
+        let bestDist = 0.58;
+        for (const s of sensors) {
+          const d = Math.hypot(gx - (s.c + 0.5), gy - (s.r + 0.5));
+          if (d < bestDist) {
+            bestDist = d;
+            best = s;
+          }
+        }
+
+        if (best) {
+          cycleSensorArrow(best);
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        sfx.ensure();
+        handleCanvasPointer(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (currentMission === 'PARROT') {
+          if (dronePointer.active && phase === 'PLAYING') {
+            updateDronePointerFromClient(e.clientX, e.clientY);
+          }
+          canvas.style.cursor = phase === 'PLAYING' ? 'crosshair' : 'default';
+          return;
+        }
+        if (phase !== 'PLAYING') {
+          hoveredSensorId = null;
+          return;
+        }
+        const rect = canvas.getBoundingClientRect();
+        const gx = (e.clientX - rect.left - offsetX) / tileSize;
+        const gy = (e.clientY - rect.top - offsetY) / tileSize;
+        let best = null;
+        let bestDist = 0.58;
+        for (const s of sensors) {
+          const d = Math.hypot(gx - (s.c + 0.5), gy - (s.r + 0.5));
+          if (d < bestDist) {
+            bestDist = d;
+            best = s;
+          }
+        }
+        hoveredSensorId = best ? best.id : null;
+        canvas.style.cursor = best ? 'pointer' : 'default';
+      });
+
+      window.addEventListener('pointerup', () => {
+        dronePointer.active = false;
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        hoveredSensorId = null;
+        dronePointer.active = false;
+      });
+
+      // 미션 2 하단 D-pad 버튼 꾹 누르기 지원
+      dpadBtns.forEach((btn) => {
+        const dir = btn.dataset.dir;
+        const setPressed = (val) => {
+          droneKeys[dir] = val;
+          btn.classList.toggle('pressed', val);
+        };
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          sfx.ensure();
+          setPressed(true);
+        });
+        btn.addEventListener('pointerup', () => setPressed(false));
+        btn.addEventListener('pointerleave', () => setPressed(false));
+        btn.addEventListener('pointercancel', () => setPressed(false));
+      });
+
+      cycleArrowBtn.addEventListener('click', () => {
+        sfx.ensure();
+        const s = getSensorById(selectedSensorId);
+        if (s) cycleSensorArrow(s);
+      });
+
+      function setDroneKey(code, isDown) {
+        if (code === 'ArrowUp' || code === 'KeyW') droneKeys.UP = isDown;
+        else if (code === 'ArrowDown' || code === 'KeyS') droneKeys.DOWN = isDown;
+        else if (code === 'ArrowLeft' || code === 'KeyA') droneKeys.LEFT = isDown;
+        else if (code === 'ArrowRight' || code === 'KeyD') droneKeys.RIGHT = isDown;
+        else return false;
+        dpadBtns.forEach((b) => b.classList.toggle('pressed', !!droneKeys[b.dataset.dir]));
+        return true;
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (phase === 'TITLE') {
+          if (e.code === 'Space' || e.code === 'Enter') {
+            e.preventDefault();
+            sfx.ensure();
+            advanceIntroScene();
+          }
+          return;
+        }
+        if (phase === 'PLAYING' && setDroneKey(e.code, true)) {
+          e.preventDefault();
+          sfx.ensure();
+          return;
+        }
+        if (currentMission === 'PARROT') return;
+        if (phase !== 'PLAYING') return;
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          const s = getSensorById(selectedSensorId);
+          if (s) cycleSensorArrow(s);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        setDroneKey(e.code, false);
+      });
+
+      window.addEventListener('blur', () => {
+        droneKeys.UP = droneKeys.DOWN = droneKeys.LEFT = droneKeys.RIGHT = false;
+        dronePointer.active = false;
+        dpadBtns.forEach((b) => b.classList.remove('pressed'));
+      });
+
+      // ============================================================
+      // 12-B. 오프닝 스토리 컷신 (미션 1 흑표범 & 미션 2 앵무새 드론)
+      // ============================================================
+      const PANTHER_INTRO_SCENES = [
+        {
+          speaker: 'scientist',
+          speakerLabel: '🔬 열대우림 동물 보호 과학자',
+          text: 'AI 로봇, 큰일이야! 열대 우림에서 길을 잃은 흑표범(블랙팬서)이 SOS 신호를 보내고 있어. 야생 흑표범은 사람을 무서워해서 우리가 직접 데려오기가 어렵단다.',
+          btnText: '다음 ▶',
+        },
+        {
+          speaker: 'scientist',
+          speakerLabel: '🔬 열대우림 동물 보호 과학자',
+          text: '부탁해! 흑표범이 우리가 설치한 센서에 접근해 불빛이 점등되면, 화살표를 전·후·좌·우로 바꿔 길을 안내해서 안전한 우리로 데려와 줘. 세 번만 함께 성공하면 네가 스스로 학습할 수 있을 거야!',
+          btnText: '다음 ▶',
+        },
+        {
+          speaker: 'ai',
+          speakerLabel: '🤖 AI 구조 로봇',
+          text: '알겠습니다, 박사님! 열대 우림 센서와 연결 완료! 3번의 안내를 통해 인공지능 학습을 마치고, 과학자님들을 도와 흑표범을 안전하게 우리로 안내하겠습니다!',
+          btnText: '🚀 작전 시작하기',
+        },
+      ];
+
+      const PARROT_INTRO_SCENES = [
+        {
+          speaker: 'scientist',
+          speakerLabel: '🔬 열대우림 동물 보호 과학자',
+          text: '흑표범 구조 정말 대단했어! 이제 두 번째 임무를 부탁할게. 열대 우림 상공을 날아다니는 희귀 열대 앵무새를 드론으로 추적해 줘! 드론의 가속도를 조절해 앵무새 근처로 다가가면 영역 원이 그려지면서 조사가 완료돼.',
+          btnText: '다음 ▶',
+        },
+        {
+          speaker: 'ai',
+          speakerLabel: '🤖 AI 드론 조종 로봇',
+          text: '라저! 정찰 드론 프로펠러 가동! 앵무새가 이동하는 3곳의 지역에서 영역 원 미션을 모두 완수하고, 인공지능 학습을 마쳐 앵무새의 이동 방향을 자동으로 추적하겠습니다!',
+          btnText: '🚁 드론 추적 시작!',
+        },
+      ];
+
+      let introMode = 'PANTHER';
+      let introSceneIdx = 0;
+      let introCharFloat = 0;
+      let introTypingDone = false;
+
+      function getActiveIntroScenes() {
+        return introMode === 'PARROT' ? PARROT_INTRO_SCENES : PANTHER_INTRO_SCENES;
+      }
+
+      function openIntroStory(mode = currentMission) {
+        clearAllTimers();
+        introMode = mode;
+        currentMission = mode;
+        updateMissionChromeUI();
+        phase = 'TITLE';
+        introSceneIdx = 0;
+        introCharFloat = 0;
+        introTypingDone = false;
+        setAITopBannerVisible(false);
+        hideModal();
+        introBadge.textContent =
+          mode === 'PARROT'
+            ? '🎬 열대 우림 상공 · 2단계 앵무새 드론 작전'
+            : '🎬 열대 우림 연구소 · 1단계 흑표범 작전 의뢰';
+        introOverlay.classList.add('visible');
+        applyIntroSceneUI();
+        updateSlotsUI();
+        updateControlBarUI();
+        updateStatusUI(
+          mode === 'PARROT'
+            ? '🎬 과학자가 AI 로봇에게 열대 앵무새 드론 추적 임무를 부탁하고 있습니다...'
+            : '🎬 열대우림 과학자가 AI 로봇에게 흑표범 구조 작전을 부탁하고 있습니다...',
+          'normal'
+        );
+      }
+
+      function applyIntroSceneUI() {
+        const list = getActiveIntroScenes();
+        const sc = list[introSceneIdx];
+        const isAI = sc.speaker === 'ai';
+        dialogueBox.classList.toggle('speaker-ai', isAI);
+        speakerPill.textContent = sc.speakerLabel;
+        dialogueNextBtn.textContent = sc.btnText;
+        sceneDots.forEach((dot, idx) => {
+          dot.style.display = idx < list.length ? 'inline-block' : 'none';
+          dot.classList.toggle('active', idx === introSceneIdx);
+        });
+        introCharFloat = 0;
+        introTypingDone = false;
+        dialogueText.textContent = '';
+      }
+
+      function advanceIntroScene() {
+        if (phase !== 'TITLE') return;
+        const list = getActiveIntroScenes();
+        const sc = list[introSceneIdx];
+        if (!introTypingDone) {
+          introCharFloat = sc.text.length;
+          introTypingDone = true;
+          dialogueText.textContent = sc.text;
+          return;
+        }
+        if (introSceneIdx < list.length - 1) {
+          introSceneIdx++;
+          const nextSc = list[introSceneIdx];
+          sfx.dialogueNext(nextSc.speaker === 'ai');
+          applyIntroSceneUI();
+        } else {
+          sfx.dialogueNext(true);
+          if (introMode === 'PARROT') startParrotMission();
+          else startNewGame();
+        }
+      }
+
+      function updateIntro(dt) {
+        if (phase !== 'TITLE') return;
+        const list = getActiveIntroScenes();
+        const sc = list[introSceneIdx];
+        if (!introTypingDone) {
+          introCharFloat += dt * 38;
+          const len = Math.floor(introCharFloat);
+          if (len >= sc.text.length) {
+            dialogueText.textContent = sc.text;
+            introTypingDone = true;
+          } else {
+            dialogueText.textContent = sc.text.slice(0, len);
+          }
+        }
+      }
+
+      function drawIntroRoundedRect(x, y, w, h, r) {
+        ictx.beginPath();
+        ictx.moveTo(x + r, y);
+        ictx.arcTo(x + w, y, x + w, y + h, r);
+        ictx.arcTo(x + w, y + h, x, y + h, r);
+        ictx.arcTo(x, y + h, x, y, r);
+        ictx.arcTo(x, y, x + w, y, r);
+        ictx.closePath();
+      }
+
+      function drawIntroScene() {
+        if (phase !== 'TITLE') return;
+        const w = logicalW;
+        const h = logicalH;
+        const u = Math.min(w / 1120, h / 630);
+        const sc = getActiveIntroScenes()[introSceneIdx];
+        const isScientistTalking = sc.speaker === 'scientist';
+        const isAITalking = sc.speaker === 'ai';
+        const talkWave = !introTypingDone ? Math.abs(Math.sin(animTime * 16)) : 0;
+
+        ictx.clearRect(0, 0, w, h);
+
+        // 1) 연구소 실내 벽 배경
+        const wallGrad = ictx.createLinearGradient(0, 0, 0, h);
+        wallGrad.addColorStop(0, '#0d291f');
+        wallGrad.addColorStop(0.65, '#13372a');
+        wallGrad.addColorStop(1, '#091b14');
+        ictx.fillStyle = wallGrad;
+        ictx.fillRect(0, 0, w, h);
+
+        // 2) 16:9 파노라마 열대 우림 관측 창문
+        const winX = w * 0.07;
+        const winY = h * 0.08;
+        const winW = w * 0.86;
+        const winH = h * 0.49;
+
+        ictx.save();
+        drawIntroRoundedRect(winX, winY, winW, winH, 20 * u);
+        ictx.clip();
+
+        const skyGrad = ictx.createLinearGradient(0, winY, 0, winY + winH);
+        skyGrad.addColorStop(0, '#1a5e42');
+        skyGrad.addColorStop(0.55, '#1b4e34');
+        skyGrad.addColorStop(1, '#265c36');
+        ictx.fillStyle = skyGrad;
+        ictx.fillRect(winX, winY, winW, winH);
+
+        ictx.fillStyle = 'rgba(205, 255, 215, 0.1)';
+        ictx.beginPath();
+        ictx.moveTo(winX + winW * 0.18, winY);
+        ictx.lineTo(winX + winW * 0.42, winY);
+        ictx.lineTo(winX + winW * 0.62, winY + winH);
+        ictx.lineTo(winX + winW * 0.32, winY + winH);
+        ictx.closePath();
+        ictx.fill();
+
+        for (let i = 0; i < 12; i++) {
+          const tx = winX + (winW * (i + 0.5)) / 12;
+          const sway = Math.sin(animTime * 1.4 + i) * 5 * u;
+          ictx.fillStyle = i % 2 === 0 ? '#114229' : '#165434';
+          ictx.beginPath();
+          ictx.arc(tx + sway, winY + winH * 0.42 + (i % 3) * 14 * u, (48 + (i % 2) * 14) * u, 0, Math.PI * 2);
+          ictx.fill();
+        }
+
+        if (introMode === 'PARROT') {
+          // 창밖 비행 중인 열대 앵무새 + 추적 드론 실루엣!
+          const px = winX + winW * (0.56 + Math.sin(animTime * 1.3) * 0.14);
+          const py = winY + winH * (0.38 + Math.cos(animTime * 1.9) * 0.1);
+          const dx = winX + winW * (0.4 + Math.sin(animTime * 1.3 - 0.5) * 0.14);
+          const dy = winY + winH * (0.42 + Math.cos(animTime * 1.9 - 0.5) * 0.1);
+
+          // 영역 원 미리보기
+          ictx.strokeStyle = 'rgba(56, 229, 157, 0.75)';
+          ictx.lineWidth = 2.5 * u;
+          ictx.setLineDash([6 * u, 5 * u]);
+          ictx.beginPath();
+          ictx.arc(px, py, 34 * u, 0, Math.PI * 2);
+          ictx.stroke();
+          ictx.setLineDash([]);
+
+          // 미니 앵무새
+          ictx.save();
+          ictx.translate(px, py);
+          const wing = Math.sin(animTime * 15) * 10 * u;
+          ictx.fillStyle = '#ff4d4f';
+          ictx.beginPath();
+          ictx.ellipse(0, 0, 14 * u, 8 * u, -0.15, 0, Math.PI * 2);
+          ictx.fill();
+          ictx.fillStyle = '#ffd166';
+          ictx.beginPath();
+          ictx.moveTo(-2 * u, 0);
+          ictx.lineTo(-14 * u, -12 * u + wing);
+          ictx.lineTo(6 * u, -4 * u);
+          ictx.closePath();
+          ictx.fill();
+          ictx.fillStyle = '#1e90ff';
+          ictx.beginPath();
+          ictx.moveTo(-12 * u, 2 * u);
+          ictx.lineTo(-28 * u, 10 * u);
+          ictx.lineTo(-10 * u, 6 * u);
+          ictx.closePath();
+          ictx.fill();
+          ictx.restore();
+
+          // 미니 정찰 드론
+          ictx.save();
+          ictx.translate(dx, dy);
+          ictx.strokeStyle = '#d4f6ff';
+          ictx.lineWidth = 2.5 * u;
+          ictx.beginPath();
+          ictx.moveTo(-14 * u, -10 * u);
+          ictx.lineTo(14 * u, 10 * u);
+          ictx.moveTo(14 * u, -10 * u);
+          ictx.lineTo(-14 * u, 10 * u);
+          ictx.stroke();
+          ictx.fillStyle = '#38d9ff';
+          ictx.beginPath();
+          ictx.arc(0, 0, 7 * u, 0, Math.PI * 2);
+          ictx.fill();
+          ictx.restore();
+        } else {
+          ictx.fillStyle = '#b99663';
+          ictx.fillRect(winX, winY + winH * 0.72, winW, winH * 0.28);
+
+          const sx = winX + winW * 0.62;
+          const sy = winY + winH * 0.79;
+          const pX = winX + winW * (0.46 + Math.sin(animTime * 0.85) * 0.16);
+          const pY = winY + winH * 0.77;
+          const sensorDist = Math.abs(pX - sx);
+          const sensorLit = sensorDist < 125 * u || introSceneIdx >= 1;
+
+          if (sensorLit) {
+            const pulseR = (16 + ((animTime * 35) % 34)) * u;
+            ictx.strokeStyle = introSceneIdx === 2 ? 'rgba(56, 217, 255, 0.75)' : 'rgba(255, 202, 58, 0.75)';
+            ictx.lineWidth = 2.5 * u;
+            ictx.beginPath();
+            ictx.arc(sx, sy, pulseR, 0, Math.PI * 2);
+            ictx.stroke();
+          }
+          ictx.fillStyle = sensorLit ? '#ffca3a' : '#4a665a';
+          ictx.beginPath();
+          ictx.arc(sx, sy, 11 * u, 0, Math.PI * 2);
+          ictx.fill();
+          ictx.strokeStyle = '#ffffff';
+          ictx.lineWidth = 2 * u;
+          ictx.stroke();
+
+          // 창밖 SOS 흑표범
+          const pFacing = Math.cos(animTime * 0.85) >= 0 ? 1 : -1;
+          ictx.save();
+          ictx.translate(pX, pY);
+          ictx.save();
+          ictx.scale(pFacing, 1);
+          ictx.fillStyle = '#15181c';
+          ictx.beginPath();
+          ictx.ellipse(0, 0, 23 * u, 11 * u, 0, 0, Math.PI * 2);
+          ictx.fill();
+          ictx.beginPath();
+          ictx.ellipse(20 * u, -8 * u, 13 * u, 10 * u, 0, 0, Math.PI * 2);
+          ictx.fill();
+          ictx.beginPath();
+          ictx.ellipse(13 * u, -19 * u, 4.5 * u, 8 * u, -0.25, 0, Math.PI * 2);
+          ictx.ellipse(23 * u, -17 * u, 4 * u, 7 * u, 0.35, 0, Math.PI * 2);
+          ictx.fill();
+          ictx.fillStyle = '#d62828';
+          ictx.fillRect(19 * u, -6 * u, 10 * u, 4 * u);
+          ictx.restore();
+
+          const sosY = -33 * u + Math.sin(animTime * 4) * 3 * u;
+          ictx.fillStyle = '#fffdf7';
+          ictx.strokeStyle = '#15181c';
+          ictx.lineWidth = 2 * u;
+          ictx.beginPath();
+          ictx.arc(0, sosY, 14 * u, 0, Math.PI * 2);
+          ictx.fill();
+          ictx.stroke();
+          ictx.fillStyle = '#15181c';
+          ictx.font = `900 ${Math.max(8, 10 * u)}px sans-serif`;
+          ictx.textAlign = 'center';
+          ictx.textBaseline = 'middle';
+          ictx.fillText('SOS', 0, sosY + 1);
+          ictx.restore();
+        }
+
+        for (let i = 0; i < 12; i++) {
+          const fx = winX + ((i * 107 + animTime * 18) % winW);
+          const fy = winY + winH * (0.2 + 0.55 * (0.5 + 0.5 * Math.sin(animTime * 1.5 + i * 2)));
+          ictx.fillStyle = `rgba(195, 255, 165, ${0.35 + 0.45 * Math.sin(animTime * 3 + i)})`;
+          ictx.beginPath();
+          ictx.arc(fx, fy, 2.6 * u, 0, Math.PI * 2);
+          ictx.fill();
+        }
+        ictx.restore();
+
+        drawIntroRoundedRect(winX, winY, winW, winH, 20 * u);
+        ictx.strokeStyle = 'rgba(130, 230, 185, 0.38)';
+        ictx.lineWidth = 4 * u;
+        ictx.stroke();
+
+        // 3) 중앙 홀로그램
+        if (introMode === 'PARROT' || introSceneIdx >= 1) {
+          const hx = w * 0.5;
+          const hy = h * 0.39 + Math.sin(animTime * 3) * 4 * u;
+          const hw = 256 * u;
+          const hh = 104 * u;
+          const isFinalIntro = introSceneIdx === getActiveIntroScenes().length - 1;
+
+          ictx.save();
+          drawIntroRoundedRect(hx - hw / 2, hy - hh / 2, hw, hh, 16 * u);
+          ictx.fillStyle = isFinalIntro ? 'rgba(8, 48, 68, 0.88)' : 'rgba(14, 54, 38, 0.88)';
+          ictx.fill();
+          ictx.strokeStyle = isFinalIntro ? '#38d9ff' : '#ffca3a';
+          ictx.lineWidth = 2.6 * u;
+          ictx.stroke();
+
+          ictx.textAlign = 'center';
+          ictx.textBaseline = 'middle';
+          if (introMode === 'PARROT') {
+            if (!isFinalIntro) {
+              ictx.fillStyle = '#ffca3a';
+              ictx.font = `900 ${Math.max(11, 15 * u)}px sans-serif`;
+              ictx.fillText('🚁 드론 가속도 추적 미션', hx, hy - 25 * u);
+              ictx.fillStyle = '#ffffff';
+              ictx.font = `900 ${Math.max(12, 18 * u)}px sans-serif`;
+              ictx.fillText('🦜 앵무새 접근 → ⭕ 영역 원', hx, hy + 4 * u);
+              ictx.fillStyle = '#9effd5';
+              ictx.font = `800 ${Math.max(10, 13 * u)}px sans-serif`;
+              ictx.fillText('3곳 성공 시 AI 이동방향 자동 추적!', hx, hy + 31 * u);
+            } else {
+              ictx.fillStyle = '#70eaff';
+              ictx.font = `900 ${Math.max(11, 15.5 * u)}px sans-serif`;
+              ictx.fillText('📡 AI 정찰 드론 비행 시스템 ON', hx, hy - 22 * u);
+              ictx.fillStyle = '#ffffff';
+              ictx.font = `900 ${Math.max(12, 18.5 * u)}px sans-serif`;
+              ictx.fillText('열대 앵무새 추적 준비 완료!', hx, hy + 8 * u);
+              ictx.fillStyle = '#8fffd0';
+              ictx.font = `800 ${Math.max(10, 13 * u)}px sans-serif`;
+              ictx.fillText('조작: 방향키 / WASD / 마우스 드래그', hx, hy + 33 * u);
+            }
+          } else if (introSceneIdx === 1) {
+            ictx.fillStyle = '#ffca3a';
+            ictx.font = `900 ${Math.max(11, 15 * u)}px sans-serif`;
+            ictx.fillText('💡 센서 점등 → 화살표 전환', hx, hy - 25 * u);
+            ictx.fillStyle = '#ffffff';
+            ictx.font = `900 ${Math.max(13, 20 * u)}px sans-serif`;
+            ictx.fillText('전↑   후↓   좌←   우→', hx, hy + 4 * u);
+            ictx.fillStyle = '#9effd5';
+            ictx.font = `800 ${Math.max(10, 13.5 * u)}px sans-serif`;
+            ictx.fillText('🏡 과학자 우리 3회 유도 = AI 학습!', hx, hy + 31 * u);
+          } else {
+            ictx.fillStyle = '#70eaff';
+            ictx.font = `900 ${Math.max(11, 16 * u)}px sans-serif`;
+            ictx.fillText('📡 AI 센서 네트워크 연결 완료', hx, hy - 22 * u);
+            ictx.fillStyle = '#ffffff';
+            ictx.font = `900 ${Math.max(13, 19 * u)}px sans-serif`;
+            ictx.fillText('흑표범 구조 작전 준비 OK!', hx, hy + 8 * u);
+            ictx.fillStyle = '#8fffd0';
+            ictx.font = `800 ${Math.max(10, 13 * u)}px sans-serif`;
+            ictx.fillText('목표: 3회 성공 → AI 자율 안내', hx, hy + 33 * u);
+          }
+          ictx.restore();
+        }
+
+        // 4) 왼쪽 캐릭터: 열대우림 동물을 돕는 과학자
+        const sciX = w * 0.2;
+        const sciY = h * 0.62 + (isScientistTalking ? Math.sin(animTime * 6) * 2.5 * u : 0);
+
+        ictx.save();
+        ictx.translate(sciX, sciY);
+        if (isScientistTalking) {
+          const halo = ictx.createRadialGradient(0, -30 * u, 10 * u, 0, -30 * u, 120 * u);
+          halo.addColorStop(0, 'rgba(56, 229, 157, 0.28)');
+          halo.addColorStop(1, 'rgba(56, 229, 157, 0)');
+          ictx.fillStyle = halo;
+          ictx.beginPath();
+          ictx.arc(0, -30 * u, 120 * u, 0, Math.PI * 2);
+          ictx.fill();
+        } else {
+          ictx.globalAlpha = 0.85;
+        }
+
+        ictx.fillStyle = '#f3faf6';
+        drawIntroRoundedRect(-52 * u, -24 * u, 104 * u, 118 * u, 28 * u);
+        ictx.fill();
+        ictx.fillStyle = '#25a16d';
+        ictx.fillRect(-16 * u, -20 * u, 32 * u, 90 * u);
+        ictx.fillStyle = '#ffca3a';
+        ictx.beginPath();
+        ictx.moveTo(-26 * u, -24 * u);
+        ictx.lineTo(26 * u, -24 * u);
+        ictx.lineTo(0, 8 * u);
+        ictx.closePath();
+        ictx.fill();
+
+        ictx.strokeStyle = '#f3faf6';
+        ictx.lineWidth = 20 * u;
+        ictx.lineCap = 'round';
+        ictx.beginPath();
+        ictx.moveTo(-42 * u, -4 * u);
+        ictx.lineTo(-68 * u, 38 * u);
+        const gestureY = isScientistTalking ? -10 * u + Math.sin(animTime * 7) * 8 * u : 24 * u;
+        ictx.moveTo(42 * u, -4 * u);
+        ictx.lineTo(86 * u, gestureY);
+        ictx.stroke();
+
+        ictx.fillStyle = '#ffdbbe';
+        ictx.beginPath();
+        ictx.arc(88 * u, gestureY, 11 * u, 0, Math.PI * 2);
+        ictx.arc(-68 * u, 38 * u, 10 * u, 0, Math.PI * 2);
+        ictx.fill();
+
+        ictx.fillStyle = '#ffdbbe';
+        ictx.beginPath();
+        ictx.arc(0, -64 * u, 42 * u, 0, Math.PI * 2);
+        ictx.fill();
+
+        ictx.fillStyle = '#33241d';
+        ictx.beginPath();
+        ictx.arc(0, -72 * u, 43 * u, Math.PI * 0.95, Math.PI * 2.05);
+        ictx.fill();
+        ictx.beginPath();
+        ictx.ellipse(-28 * u, -66 * u, 12 * u, 20 * u, -0.2, 0, Math.PI * 2);
+        ictx.ellipse(28 * u, -66 * u, 12 * u, 20 * u, 0.2, 0, Math.PI * 2);
+        ictx.fill();
+
+        ictx.strokeStyle = '#1b3a4b';
+        ictx.lineWidth = 3.2 * u;
+        ictx.beginPath();
+        ictx.arc(-14 * u, -63 * u, 12 * u, 0, Math.PI * 2);
+        ictx.arc(14 * u, -63 * u, 12 * u, 0, Math.PI * 2);
+        ictx.moveTo(-2 * u, -63 * u);
+        ictx.lineTo(2 * u, -63 * u);
+        ictx.stroke();
+
+        ictx.fillStyle = '#1b262c';
+        ictx.beginPath();
+        ictx.arc(-12 * u, -63 * u, 3.6 * u, 0, Math.PI * 2);
+        ictx.arc(16 * u, -63 * u, 3.6 * u, 0, Math.PI * 2);
+        ictx.fill();
+
+        if (isScientistTalking && talkWave > 0.25) {
+          ictx.fillStyle = '#b54848';
+          ictx.beginPath();
+          ictx.ellipse(2 * u, -42 * u, 8 * u, (3 + talkWave * 5) * u, 0, 0, Math.PI * 2);
+          ictx.fill();
+        } else {
+          ictx.strokeStyle = '#9e4747';
+          ictx.lineWidth = 2.8 * u;
+          ictx.beginPath();
+          ictx.arc(2 * u, -45 * u, 9 * u, 0.15 * Math.PI, 0.85 * Math.PI);
+          ictx.stroke();
+        }
+        ictx.restore();
+
+        // 5) 오른쪽 캐릭터: AI 구조 로봇
+        const robX = w * 0.8;
+        const robY = h * 0.6 + Math.sin(animTime * 3.2) * 6 * u;
+
+        ictx.save();
+        ictx.translate(robX, robY);
+
+        if (isAITalking) {
+          const halo = ictx.createRadialGradient(0, -30 * u, 12 * u, 0, -30 * u, 128 * u);
+          halo.addColorStop(0, 'rgba(56, 217, 255, 0.34)');
+          halo.addColorStop(1, 'rgba(56, 217, 255, 0)');
+          ictx.fillStyle = halo;
+          ictx.beginPath();
+          ictx.arc(0, -30 * u, 128 * u, 0, Math.PI * 2);
+          ictx.fill();
+        } else {
+          ictx.globalAlpha = 0.88;
+        }
+
+        ictx.strokeStyle = '#9eeeff';
+        ictx.lineWidth = 4.5 * u;
+        ictx.beginPath();
+        ictx.moveTo(0, -104 * u);
+        ictx.lineTo(0, -126 * u);
+        ictx.stroke();
+
+        const bulbGlow = isAITalking || introSceneIdx >= 1;
+        if (bulbGlow) {
+          const wR = (14 + ((animTime * 34) % 28)) * u;
+          ictx.strokeStyle = `rgba(56, 217, 255, ${1 - ((wR / u - 14) / 28)})`;
+          ictx.lineWidth = 2.5 * u;
+          ictx.beginPath();
+          ictx.arc(0, -130 * u, wR, 0, Math.PI * 2);
+          ictx.stroke();
+        }
+        ictx.fillStyle = bulbGlow ? '#38d9ff' : '#588292';
+        ictx.beginPath();
+        ictx.arc(0, -130 * u, 8.5 * u, 0, Math.PI * 2);
+        ictx.fill();
+
+        ictx.fillStyle = '#e7f6fa';
+        drawIntroRoundedRect(-48 * u, -24 * u, 96 * u, 102 * u, 28 * u);
+        ictx.fill();
+        ictx.strokeStyle = '#53c8e6';
+        ictx.lineWidth = 3 * u;
+        ictx.stroke();
+
+        ictx.fillStyle = '#0a2938';
+        drawIntroRoundedRect(-28 * u, -2 * u, 56 * u, 44 * u, 12 * u);
+        ictx.fill();
+        ictx.fillStyle = isAITalking ? '#64f0ff' : '#38e59d';
+        ictx.font = `900 ${Math.max(11, 17 * u)}px sans-serif`;
+        ictx.textAlign = 'center';
+        ictx.textBaseline = 'middle';
+        ictx.fillText('AI', 0, 20 * u);
+
+        ictx.strokeStyle = '#cdecf5';
+        ictx.lineWidth = 17 * u;
+        ictx.lineCap = 'round';
+        ictx.beginPath();
+        const leftArmY = isAITalking ? -28 * u + Math.sin(animTime * 8) * 6 * u : 24 * u;
+        ictx.moveTo(-48 * u, -2 * u);
+        ictx.lineTo(-78 * u, leftArmY);
+        ictx.moveTo(48 * u, -2 * u);
+        ictx.lineTo(72 * u, 26 * u);
+        ictx.stroke();
+
+        ictx.fillStyle = '#f2fbfe';
+        drawIntroRoundedRect(-52 * u, -104 * u, 104 * u, 74 * u, 30 * u);
+        ictx.fill();
+        ictx.strokeStyle = '#53c8e6';
+        ictx.lineWidth = 3 * u;
+        ictx.stroke();
+
+        ictx.fillStyle = '#24a8cc';
+        drawIntroRoundedRect(-62 * u, -80 * u, 12 * u, 28 * u, 6 * u);
+        ictx.fill();
+        drawIntroRoundedRect(50 * u, -80 * u, 12 * u, 28 * u, 6 * u);
+        ictx.fill();
+
+        ictx.fillStyle = '#08202c';
+        drawIntroRoundedRect(-39 * u, -92 * u, 78 * u, 50 * u, 18 * u);
+        ictx.fill();
+
+        ictx.strokeStyle = '#4be8ff';
+        ictx.fillStyle = '#4be8ff';
+        ictx.lineWidth = 4 * u;
+        ictx.lineCap = 'round';
+
+        const isFinalIntroScene = introSceneIdx === getActiveIntroScenes().length - 1;
+        if (isFinalIntroScene) {
+          ictx.beginPath();
+          ictx.arc(-16 * u, -67 * u, 9 * u, Math.PI * 1.1, Math.PI * 1.9);
+          ictx.stroke();
+          ictx.beginPath();
+          ictx.arc(16 * u, -67 * u, 9 * u, Math.PI * 1.1, Math.PI * 1.9);
+          ictx.stroke();
+        } else if (introSceneIdx === 1) {
+          ictx.beginPath();
+          ictx.arc(-16 * u, -69 * u, 8 * u, 0, Math.PI * 2);
+          ictx.arc(16 * u, -69 * u, 8 * u, 0, Math.PI * 2);
+          ictx.stroke();
+          ictx.beginPath();
+          ictx.arc(-16 * u, -69 * u, 3.2 * u, 0, Math.PI * 2);
+          ictx.arc(16 * u, -69 * u, 3.2 * u, 0, Math.PI * 2);
+          ictx.fill();
+        } else {
+          ictx.beginPath();
+          ictx.ellipse(-18 * u, -69 * u, 6.5 * u, 8.5 * u, 0, 0, Math.PI * 2);
+          ictx.ellipse(14 * u, -69 * u, 6.5 * u, 8.5 * u, 0, 0, Math.PI * 2);
+          ictx.fill();
+        }
+
+        if (isAITalking && talkWave > 0.15) {
+          for (let b = -2; b <= 2; b++) {
+            const bh = (4 + talkWave * (10 - Math.abs(b) * 2.5)) * u;
+            ictx.fillStyle = '#5ef0ff';
+            ictx.fillRect(b * 6 * u - 1.8 * u, -52 * u - bh / 2, 3.6 * u, bh);
+          }
+        } else {
+          ictx.strokeStyle = '#38d9ff';
+          ictx.lineWidth = 2.6 * u;
+          ictx.beginPath();
+          ictx.arc(0, -56 * u, 8 * u, 0.15 * Math.PI, 0.85 * Math.PI);
+          ictx.stroke();
+        }
+
+        ictx.restore();
+      }
+
+      // ============================================================
+      // 12-C. 미션 2: 열대 앵무새 드론 가속도 추적 & AI 자동 추적 엔진
+      // ============================================================
+      const PARROT_WORLD_W = 1120;
+      const PARROT_WORLD_H = 630;
+      const PARROT_DETECT_RADIUS = 104;
+
+      const PARROT_ZONE_POOL = [
+        { name: '서쪽 열대 계곡', x: 255, y: 185, rx: 115, ry: 72 },
+        { name: '동쪽 야자수 숲', x: 860, y: 445, rx: 120, ry: 75 },
+        { name: '북쪽 폭포 상공', x: 565, y: 165, rx: 130, ry: 68 },
+        { name: '남서쪽 강변 숲', x: 265, y: 455, rx: 118, ry: 72 },
+        { name: '북동쪽 꽃나무 군락', x: 855, y: 180, rx: 118, ry: 70 },
+        { name: '남쪽 에메랄드 강', x: 560, y: 465, rx: 132, ry: 70 },
+      ];
+
+      // 열대 우림 항공 뷰 나무 캐노피 고정 생성
+      const aerialCanopy = Array.from({ length: 42 }, (_, i) => {
+        const col = i % 7;
+        const row = Math.floor(i / 7);
+        const seed = (i * 37 + 19) % 100;
+        return {
+          x: 75 + col * 162 + ((seed % 50) - 25),
+          y: 55 + row * 105 + (((seed * 7) % 44) - 22),
+          r: 44 + (seed % 26),
+          shade: i % 3,
+          seed,
+          hasFlower: i % 4 === 0,
+          flowerColor: i % 8 === 0 ? '#ff6b9d' : '#ffd166',
+        };
+      });
+
+      const parrotMission = {
+        successCount: 0,
+        startTimeMs: 0,
+        zones: [],
+        currentZoneIdx: 0,
+        completedZones: [], // { x, y, num, label, age }
+        particles: [],
+        scanProgress: 0, // 0 ~ 1
+        lastScanTick: 0,
+        aiDemoTime: 0,
+        aiModalShown: false,
+        parrot: {
+          x: 260,
+          y: 185,
+          vx: 0,
+          vy: 0,
+          angle: 0,
+          orbitT: 0,
+          wingPhase: 0,
+          state: 'ORBIT', // 'ORBIT' | 'TRANSITION' | 'FREE_AI'
+          fromX: 260,
+          fromY: 185,
+          transT: 0,
+          trail: [],
+        },
+        drone: {
+          x: 560,
+          y: 315,
+          vx: 0,
+          vy: 0,
+          ax: 0,
+          ay: 0,
+          tiltX: 0,
+          tiltY: 0,
+          propAngle: 0,
+          thrustMag: 0,
+          trail: [],
+          leadX: 560,
+          leadY: 315,
+          lockedAI: false,
+        },
+        poacher: {
+          active: false,
+          x: 560,
+          y: 315,
+          facing: 1,
+          walkPhase: 0,
+          spawnTimer: 3.8,
+          defeatedCount: 0,
+          defeatRings: [], // { x, y, life, maxLife, label }
+        },
+      };
+
+      function spawnParrotPoacher(isDemo = false) {
+        const d = parrotMission.drone;
+        const p = parrotMission.parrot;
+        let bestX = 560;
+        let bestY = 315;
+        let bestScore = -1;
+        // 드론과는 거리를 두면서 앵무새 주변 적당한 열대 우림 위치에 랜덤 등장
+        for (let i = 0; i < 12; i++) {
+          const cx = 140 + Math.random() * (PARROT_WORLD_W - 280);
+          const cy = 110 + Math.random() * (PARROT_WORLD_H - 220);
+          const dDrone = Math.hypot(cx - d.x, cy - d.y);
+          const dParrot = Math.hypot(cx - p.x, cy - p.y);
+          if (dDrone < 220 || dParrot < 150) continue;
+          const score = Math.min(dDrone, 450) - Math.abs(dParrot - 240) + Math.random() * 80;
+          if (score > bestScore) {
+            bestScore = score;
+            bestX = cx;
+            bestY = cy;
+          }
+        }
+        const po = parrotMission.poacher;
+        po.active = true;
+        po.x = bestX;
+        po.y = bestY;
+        po.facing = p.x >= bestX ? 1 : -1;
+        po.walkPhase = 0;
+        sfx.poacherAlert();
+        spawnParrotParticles(bestX, bestY, '#ff595e', 16, 130);
+        if (isDemo) {
+          aiBannerNote.textContent = '🤖 밀렵꾼 감지! AI 드론이 먼저 출동해 밀렵꾼을 자동 퇴치합니다!';
+        } else {
+          updateStatusUI(
+            '🚨 열대 앵무새를 노리는 밀렵꾼 등장! 드론으로 밀렵꾼에게 다가가 닿아 앵무새를 보호하세요!',
+            'lit'
+          );
+        }
+      }
+
+      function pickParrotZones() {
+        // 서로 멀리 떨어진 3곳의 지역 선택
+        const pool = [...PARROT_ZONE_POOL];
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        const picked = [pool[0]];
+        for (let i = 1; i < pool.length && picked.length < 3; i++) {
+          const prev = picked[picked.length - 1];
+          if (Math.hypot(pool[i].x - prev.x, pool[i].y - prev.y) > 360) {
+            picked.push(pool[i]);
+          }
+        }
+        while (picked.length < 3) {
+          const next = pool.find((z) => !picked.includes(z));
+          if (next) picked.push(next);
+          else break;
+        }
+        return picked;
+      }
+
+      function spawnParrotParticles(x, y, color, count = 14, spread = 120) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (0.35 + Math.random() * 0.85) * spread;
+          parrotMission.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0.65 + Math.random() * 0.45,
+            maxLife: 1.1,
+            color,
+            size: 3 + Math.random() * 4.5,
+          });
+        }
+      }
+
+      function startParrotMission() {
+        sfx.ensure();
+        clearAllTimers();
+        currentMission = 'PARROT';
+        phase = 'PLAYING';
+        updateMissionChromeUI();
+        setAITopBannerVisible(false);
+        introOverlay.classList.remove('visible');
+        hideModal();
+
+        parrotMission.successCount = 0;
+        parrotMission.startTimeMs = performance.now();
+        parrotMission.zones = pickParrotZones();
+        parrotMission.currentZoneIdx = 0;
+        parrotMission.completedZones = [];
+        parrotMission.particles = [];
+        parrotMission.scanProgress = 0;
+        parrotMission.lastScanTick = 0;
+        parrotMission.aiDemoTime = 0;
+        parrotMission.aiModalShown = false;
+
+        parrotMission.poacher.active = false;
+        parrotMission.poacher.spawnTimer = 3.8;
+        parrotMission.poacher.defeatedCount = 0;
+        parrotMission.poacher.defeatRings = [];
+
+        const z0 = parrotMission.zones[0];
+        const p = parrotMission.parrot;
+        p.x = z0.x + z0.rx * 0.5;
+        p.y = z0.y;
+        p.vx = 0;
+        p.vy = 0;
+        p.angle = 0;
+        p.orbitT = 0;
+        p.state = 'ORBIT';
+        p.trail = [];
+
+        const d = parrotMission.drone;
+        // 드론은 첫 번째 앵무새 반대편 상공에서 출발
+        d.x = z0.x > PARROT_WORLD_W / 2 ? 200 : 920;
+        d.y = z0.y > PARROT_WORLD_H / 2 ? 160 : 470;
+        d.vx = 0;
+        d.vy = 0;
+        d.ax = 0;
+        d.ay = 0;
+        d.tiltX = 0;
+        d.tiltY = 0;
+        d.thrustMag = 0;
+        d.trail = [];
+        d.lockedAI = false;
+
+        droneKeys.UP = droneKeys.DOWN = droneKeys.LEFT = droneKeys.RIGHT = false;
+        dronePointer.active = false;
+
+        updateSlotsUI();
+        updateScenarioIndicators();
+        updateStatusUI(
+          `[드론 추적 1/3] [${z0.name}]의 열대 앵무새를 드론으로 가속 추적해 영역 원을 완성하세요!`,
+          'normal'
+        );
+      }
+
+      function completeParrotZone() {
+        const p = parrotMission.parrot;
+        parrotMission.successCount++;
+        parrotMission.scanProgress = 0;
+
+        // 완료된 영역 원 기록 (미션 수행 표시!)
+        parrotMission.completedZones.push({
+          x: p.x,
+          y: p.y,
+          num: parrotMission.successCount,
+          zoneName: parrotMission.zones[parrotMission.currentZoneIdx]?.name || '',
+          age: 0,
+        });
+
+        spawnParrotParticles(p.x, p.y, '#38e59d', 26, 175);
+        spawnParrotParticles(p.x, p.y, '#ffca3a', 18, 145);
+        updateSlotsUI();
+
+        if (parrotMission.successCount < 3) {
+          sfx.zoneComplete();
+          parrotMission.currentZoneIdx++;
+          const nextZone = parrotMission.zones[parrotMission.currentZoneIdx];
+          p.state = 'TRANSITION';
+          p.fromX = p.x;
+          p.fromY = p.y;
+          p.transT = 0;
+          updateScenarioIndicators();
+          updateStatusUI(
+            `⭕ 영역 원 미션 수행 완료! (${parrotMission.successCount}/3) 앵무새가 [${nextZone.name}]으로 이동합니다!`,
+            'lit'
+          );
+        } else {
+          // 3번 성공! -> AI 학습 완료 배너(화면 바깥 상단!) + 드론 자동 이동방향 추적!
+          phase = 'AI_ANNOUNCE';
+          sfx.aiLearnComplete();
+          updateSlotsUI();
+
+          aiCelTitle.textContent = '✨ 인공지능 학습 성공 ✨';
+          aiCelSub.textContent = '이제 드론이 스스로 앵무새의 이동 방향을 자동 추적합니다!';
+          aiBannerNote.textContent = '🚁 잠시 후 AI 드론 자율 추적 모드가 가동됩니다...';
+          setAITopBannerVisible(true);
+
+          scheduleTimer(() => {
+            if (currentMission !== 'PARROT' || phase !== 'AI_ANNOUNCE') return;
+            phase = 'AI_AUTO_RUN';
+            parrotMission.aiDemoTime = 0;
+            parrotMission.aiModalShown = false;
+            parrotMission.parrot.state = 'FREE_AI';
+            parrotMission.parrot.orbitT = 0;
+            parrotMission.poacher.active = false;
+            parrotMission.poacher.spawnTimer = 1.9; // 시범 시작 1.9초 뒤 밀렵꾼 등장 → AI 드론 자동 퇴치 연출!
+            aiBannerNote.textContent = '🤖 AI 자동 수행 중: 앵무새 이동 방향 추적 & 밀렵꾼 자동 경계 중...';
+            updateScenarioIndicators();
+            sfx.aiStep();
+          }, 1700);
+        }
+      }
+
+      function updateParrotMission(dt) {
+        if (currentMission !== 'PARROT') return;
+        animTime += dt;
+
+        // 파티클 및 완료 영역 원 나이 업데이트
+        for (let i = parrotMission.particles.length - 1; i >= 0; i--) {
+          const pt = parrotMission.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vx *= Math.exp(-2.2 * dt);
+          pt.vy *= Math.exp(-2.2 * dt);
+          pt.life -= dt;
+          if (pt.life <= 0) parrotMission.particles.splice(i, 1);
+        }
+        for (const cz of parrotMission.completedZones) {
+          cz.age += dt;
+        }
+        const po = parrotMission.poacher;
+        for (let i = po.defeatRings.length - 1; i >= 0; i--) {
+          po.defeatRings[i].life -= dt;
+          if (po.defeatRings[i].life <= 0) po.defeatRings.splice(i, 1);
+        }
+
+        // 타이틀 및 미션 실패 점등 정지 상태 유지
+        if (phase === 'TITLE' || phase === 'MISSION_FAIL') return;
+
+        const isAIDemo = phase === 'AI_AUTO_RUN' || phase === 'GAME_OVER';
+        // AI 자동 시범 중에는 느긋하고 또렷하게 감상할 수 있도록 시네마틱 속도 적용!
+        const speedMult = isAIDemo
+          ? 0.78
+          : speedMode === 'slow'
+          ? 0.78
+          : speedMode === 'fast'
+          ? 1.25
+          : 1.0;
+        const p = parrotMission.parrot;
+        const d = parrotMission.drone;
+
+        // 1) 열대 앵무새 비행 업데이트
+        const prevPx = p.x;
+        const prevPy = p.y;
+        p.wingPhase += dt * (p.state === 'TRANSITION' ? 22 : isAIDemo ? 13 : 16);
+
+        if (p.state === 'ORBIT') {
+          const z = parrotMission.zones[parrotMission.currentZoneIdx] || PARROT_ZONE_POOL[0];
+          p.orbitT += dt * 0.92 * speedMult;
+          p.x = z.x + Math.sin(p.orbitT) * z.rx;
+          p.y = z.y + Math.sin(p.orbitT * 2) * z.ry * 0.65 + Math.cos(p.orbitT * 0.7) * z.ry * 0.35;
+        } else if (p.state === 'TRANSITION') {
+          const z = parrotMission.zones[parrotMission.currentZoneIdx] || PARROT_ZONE_POOL[0];
+          p.transT = Math.min(1, p.transT + dt * 0.82);
+          const ease = 1 - Math.pow(1 - p.transT, 3);
+          const arcLift = Math.sin(p.transT * Math.PI) * 58;
+          p.x = p.fromX + (z.x - p.fromX) * ease;
+          p.y = p.fromY + (z.y - p.fromY) * ease - arcLift;
+          if (Math.random() < 0.35) {
+            spawnParrotParticles(p.x, p.y, Math.random() < 0.5 ? '#ff595e' : '#ffd166', 1, 35);
+          }
+          if (p.transT >= 1) {
+            p.state = 'ORBIT';
+            p.orbitT = 0;
+            updateStatusUI(
+              `[드론 추적 ${parrotMission.successCount + 1}/3] [${z.name}]으로 이동 완료! 앵무새 근처에서 영역 원을 그려주세요!`,
+              'normal'
+            );
+          }
+        } else if (p.state === 'FREE_AI') {
+          // AI 자동 추적 시연: 16:9 열대 우림 전역을 가로지르는 느긋하고 유려한 8자+곡선 자유 비행!
+          p.orbitT += dt * 0.52 * speedMult;
+          p.x = PARROT_WORLD_W * 0.5 + Math.sin(p.orbitT) * 390 + Math.cos(p.orbitT * 0.5) * 45;
+          p.y = PARROT_WORLD_H * 0.5 + Math.sin(p.orbitT * 2) * 180 + Math.cos(p.orbitT * 1.3) * 32;
+        }
+
+        if (dt > 0.0001) {
+          p.vx = (p.x - prevPx) / dt;
+          p.vy = (p.y - prevPy) / dt;
+          const pSpd = Math.hypot(p.vx, p.vy);
+          if (pSpd > 8) {
+            p.angle = Math.atan2(p.vy, p.vx);
+          }
+        }
+
+        p.trail.push({ x: p.x, y: p.y });
+        if (p.trail.length > 26) p.trail.shift();
+
+        // 2) 드론 가속도 물리 시뮬레이션 (추력 가속 + 관성 + 공기 항력 + 기체 기울기!)
+        const thrustAccel = 960 * speedMult;
+        const maxSpeed = 385 * speedMult;
+        const drag = 2.55;
+
+        let ax = 0;
+        let ay = 0;
+
+        if (phase === 'PLAYING') {
+          let ix = (droneKeys.RIGHT ? 1 : 0) - (droneKeys.LEFT ? 1 : 0);
+          let iy = (droneKeys.DOWN ? 1 : 0) - (droneKeys.UP ? 1 : 0);
+
+          if (ix === 0 && iy === 0 && dronePointer.active) {
+            const dx = dronePointer.x - d.x;
+            const dy = dronePointer.y - d.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 14) {
+              const strength = Math.min(1, dist / 110);
+              ix = (dx / dist) * strength;
+              iy = (dy / dist) * strength;
+            }
+          }
+
+          const len = Math.hypot(ix, iy);
+          if (len > 1) {
+            ix /= len;
+            iy /= len;
+          }
+          ax = ix * thrustAccel;
+          ay = iy * thrustAccel;
+        } else if (isAIDemo) {
+          // AI 자율 제어기: 밀렵꾼이 나타나면 먼저 가속 요격·퇴치하고, 평소엔 앵무새 이동 방향을 예측 추적!
+          let targetX;
+          let targetY;
+          let targetVx;
+          let targetVy;
+          if (po.active) {
+            targetX = po.x;
+            targetY = po.y;
+            targetVx = 0;
+            targetVy = 0;
+          } else {
+            const leadTime = 0.42;
+            targetX = Math.max(60, Math.min(PARROT_WORLD_W - 60, p.x + p.vx * leadTime));
+            targetY = Math.max(60, Math.min(PARROT_WORLD_H - 60, p.y + p.vy * leadTime));
+            targetVx = p.vx;
+            targetVy = p.vy;
+          }
+          d.leadX = targetX;
+          d.leadY = targetY;
+
+          const errX = targetX - d.x;
+          const errY = targetY - d.y;
+          const desiredAx = errX * 7.6 + (targetVx - d.vx) * 2.8;
+          const desiredAy = errY * 7.6 + (targetVy - d.vy) * 2.8;
+          const mag = Math.hypot(desiredAx, desiredAy);
+          const aiMaxAccel = thrustAccel * (po.active ? 1.35 : 1.15);
+          if (mag > aiMaxAccel) {
+            ax = (desiredAx / mag) * aiMaxAccel;
+            ay = (desiredAy / mag) * aiMaxAccel;
+          } else {
+            ax = desiredAx;
+            ay = desiredAy;
+          }
+        }
+
+        d.ax = ax;
+        d.ay = ay;
+        d.thrustMag = Math.min(1, Math.hypot(ax, ay) / thrustAccel);
+
+        d.vx += ax * dt;
+        d.vy += ay * dt;
+        const damp = Math.exp(-drag * dt);
+        d.vx *= damp;
+        d.vy *= damp;
+
+        const curSpd = Math.hypot(d.vx, d.vy);
+        if (curSpd > maxSpeed) {
+          d.vx = (d.vx / curSpd) * maxSpeed;
+          d.vy = (d.vy / curSpd) * maxSpeed;
+        }
+
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+
+        const margin = 38;
+        if (d.x < margin) { d.x = margin; d.vx = Math.abs(d.vx) * 0.35; }
+        if (d.x > PARROT_WORLD_W - margin) { d.x = PARROT_WORLD_W - margin; d.vx = -Math.abs(d.vx) * 0.35; }
+        if (d.y < margin) { d.y = margin; d.vy = Math.abs(d.vy) * 0.35; }
+        if (d.y > PARROT_WORLD_H - margin) { d.y = PARROT_WORLD_H - margin; d.vy = -Math.abs(d.vy) * 0.35; }
+
+        const targetTiltX = (d.ax / thrustAccel) * 0.55 + (d.vx / maxSpeed) * 0.45;
+        const targetTiltY = (d.ay / thrustAccel) * 0.55 + (d.vy / maxSpeed) * 0.45;
+        d.tiltX += (targetTiltX - d.tiltX) * Math.min(1, dt * 10);
+        d.tiltY += (targetTiltY - d.tiltY) * Math.min(1, dt * 10);
+        d.propAngle += dt * (22 + d.thrustMag * 28);
+
+        d.trail.push({ x: d.x, y: d.y });
+        if (d.trail.length > 22) d.trail.shift();
+
+        // 3) 밀렵꾼 출현·추적·접촉(실패/보호성공) 판정
+        if (phase === 'PLAYING' || isAIDemo) {
+          if (!po.active) {
+            // 모달이 떠 있는 동안에는 새 밀렵꾼 스폰 정지
+            if (!overlay.classList.contains('visible')) {
+              po.spawnTimer -= dt;
+              if (po.spawnTimer <= 0) {
+                spawnParrotPoacher(isAIDemo);
+              }
+            }
+          } else {
+            const dx = p.x - po.x;
+            const dy = p.y - po.y;
+            const distP = Math.hypot(dx, dy);
+            if (distP > 10) {
+              const poSpd = isAIDemo ? 28 : 48 * speedMult;
+              po.x += (dx / distP) * poSpd * dt;
+              po.y += (dy / distP) * poSpd * dt;
+              po.facing = dx >= 0 ? 1 : -1;
+              po.walkPhase += dt * 7;
+            }
+
+            // 플레이 중 밀렵꾼과 앵무새가 닿으면 → 앵무새 점등 + 미션 실패 + 게임 리셋!
+            if (phase === 'PLAYING' && distP <= 48) {
+              triggerMissionFail('PARROT');
+              return;
+            }
+
+            // 드론이 밀렵꾼에 닿으면 퇴치 & 보호 성공!
+            const distDronePo = Math.hypot(d.x - po.x, d.y - po.y);
+            if (distDronePo <= 58) {
+              const px = po.x;
+              const py = po.y;
+              po.active = false;
+              if (phase === 'PLAYING') {
+                po.defeatedCount++;
+                po.spawnTimer = 6.5 + Math.random() * 2.5;
+              } else {
+                po.spawnTimer = 7.5; // AI 감상 모드에서도 주기적으로 밀렵꾼 퇴치 시범!
+              }
+              po.defeatRings.push({
+                x: px,
+                y: py,
+                life: 1.8,
+                maxLife: 1.8,
+                label: isAIDemo ? '🤖 AI 드론 밀렵꾼 자동 퇴치!' : '🛡️ 앵무새 보호 미션 성공!',
+              });
+              sfx.poacherDefeat();
+              spawnParrotParticles(px, py, '#52ffb5', 26, 175);
+              spawnParrotParticles(px, py, '#38d9ff', 16, 145);
+              if (isAIDemo) {
+                aiBannerNote.textContent = '✅ AI 드론이 밀렵꾼을 자동 퇴치하고 다시 앵무새를 추적합니다!';
+              } else {
+                updateStatusUI(
+                  `🛡️ 밀렵꾼 퇴치! 앵무새 보호 미션 성공! (보호: ${po.defeatedCount}회 · 영역 원: ${parrotMission.successCount}/3)`,
+                  'normal'
+                );
+              }
+            }
+          }
+        } else {
+          po.active = false;
+        }
+
+        const distToParrot = Math.hypot(d.x - p.x, d.y - p.y);
+        if (phase === 'PLAYING' && p.state === 'ORBIT') {
+          if (distToParrot <= PARROT_DETECT_RADIUS) {
+            parrotMission.scanProgress = Math.min(1, parrotMission.scanProgress + dt * 1.45);
+            if (animTime - parrotMission.lastScanTick > 0.14) {
+              parrotMission.lastScanTick = animTime;
+              sfx.scanTick(parrotMission.scanProgress);
+            }
+            if (parrotMission.scanProgress >= 1) {
+              completeParrotZone();
+            }
+          } else {
+            parrotMission.scanProgress = Math.max(0, parrotMission.scanProgress - dt * 0.55);
+          }
+        } else if (phase === 'AI_AUTO_RUN') {
+          d.lockedAI = !po.active && distToParrot <= PARROT_DETECT_RADIUS * 1.25;
+          parrotMission.scanProgress = d.lockedAI ? 1 : Math.max(0.35, 1 - distToParrot / 300);
+          parrotMission.aiDemoTime += dt;
+
+          // 시범 밀렵꾼 퇴치까지 여유 있게 감상한 뒤(9.0초) 최종 완료 모달 표시
+          if (parrotMission.aiDemoTime >= 9.0 && !po.active && !parrotMission.aiModalShown) {
+            parrotMission.aiModalShown = true;
+            phase = 'GAME_OVER';
+            sfx.gameOverFanfare();
+            aiBannerNote.textContent = '✅ AI 드론이 밀렵꾼 퇴치와 앵무새 자동 추적을 완벽하게 해냈습니다!';
+
+            const elapsedSec = Math.max(1, Math.round((performance.now() - parrotMission.startTimeMs) / 1000));
+            showModal({
+              emoji: '🚁🦜🤖🎉',
+              title: '모든 열대 우림 AI 미션 완료!',
+              highlight: '인공지능이 동물 안내·추적과 밀렵꾼 퇴치를 스스로 해냅니다!',
+              descHtml: `
+                <li>🐆 <b>1단계 완료:</b> 열대 우림 센서 AI 학습으로 흑표범을 과학자 우리로 안내하고 AI 로봇이 밀렵꾼을 자동 퇴치했습니다!</li>
+                <li>🦜 <b>2단계 완료:</b> 드론 가속도 추적으로 영역 원 3곳을 완수하고, AI 드론이 밀렵꾼 퇴치와 앵무새 이동 방향 자동 추적을 해냈습니다!</li>
+                <li>🛡️ <b>밀렵꾼 퇴치(보호):</b> 직접 퇴치 <b>${po.defeatedCount}회</b> + AI 자율 방어 시범 완료!</li>
+              `,
+              statsHtml: `
+                <div class="stat-pill">영역 원 완료: <strong>3 / 3</strong></div>
+                <div class="stat-pill">앵무새 보호: <strong>${po.defeatedCount}회</strong></div>
+                <div class="stat-pill">소요 시간: <strong>${elapsedSec}초</strong></div>
+              `,
+              btnText: '🐆 미션 1부터 처음부터 다시',
+              onPrimary: () => openIntroStory('PANTHER'),
+              secondaryText: '🦜 앵무새 미션 다시하기',
+              onSecondary: () => startParrotMission(),
+              thirdText: '👁️ AI 자동 추적 계속 감상',
+              onThird: () => {
+                hideModal();
+                po.spawnTimer = 3.5;
+                aiBannerNote.textContent = '🤖 AI 드론 자동 추적 & 밀렵꾼 방어 감상 모드';
+              },
+              aiTheme: true,
+            });
+          }
+        }
+
+        // 하단 드론 계기판 실시간 갱신
+        const kmh = Math.round((curSpd / maxSpeed) * 48);
+        droneSpeedVal.textContent = String(kmh);
+        const accelPercent = Math.round(d.thrustMag * 100);
+        droneAccelPct.textContent = `${accelPercent}%`;
+        droneAccelFill.style.width = `${accelPercent}%`;
+        const scanPercent = Math.round(parrotMission.scanProgress * 100);
+        parrotScanPct.textContent = `${scanPercent}%`;
+        parrotScanFill.style.width = `${scanPercent}%`;
+      }
+
+      function renderParrotMission() {
+        const s = logicalW / PARROT_WORLD_W;
+        ctx.clearRect(0, 0, logicalW, logicalH);
+
+        ctx.save();
+        ctx.scale(s, s);
+
+        // 1) 열대 우림 항공 뷰 배경 + 에메랄드 강줄기
+        const bg = ctx.createLinearGradient(0, 0, PARROT_WORLD_W, PARROT_WORLD_H);
+        bg.addColorStop(0, '#103b26');
+        bg.addColorStop(0.5, '#174e32');
+        bg.addColorStop(1, '#0e3321');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, PARROT_WORLD_W, PARROT_WORLD_H);
+
+        // 굽이치는 열대 강줄기
+        ctx.save();
+        ctx.strokeStyle = 'rgba(34, 158, 178, 0.55)';
+        ctx.lineWidth = 74;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-40, 520);
+        ctx.bezierCurveTo(260, 420, 410, 210, 620, 315);
+        ctx.bezierCurveTo(820, 415, 960, 190, 1170, 120);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(92, 218, 232, 0.35)';
+        ctx.lineWidth = 34;
+        ctx.stroke();
+
+        // 강물 물결 하이라이트
+        ctx.strokeStyle = 'rgba(210, 252, 255, 0.25)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([16, 26]);
+        ctx.lineDashOffset = -animTime * 28;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // 2) 열대 우림 나무 꼭대기(캐노피) 레이어
+        for (const t of aerialCanopy) {
+          const swayX = Math.sin(animTime * 1.3 + t.seed) * 3.5;
+          const swayY = Math.cos(animTime * 1.1 + t.seed) * 2.5;
+          ctx.fillStyle = 'rgba(4, 18, 11, 0.32)';
+          ctx.beginPath();
+          ctx.arc(t.x + 8, t.y + 10, t.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = t.shade === 0 ? '#155c37' : t.shade === 1 ? '#1c6f42' : '#22834d';
+          ctx.beginPath();
+          ctx.arc(t.x + swayX, t.y + swayY, t.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(130, 245, 170, 0.14)';
+          ctx.beginPath();
+          ctx.arc(t.x - t.r * 0.25 + swayX, t.y - t.r * 0.25 + swayY, t.r * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (t.hasFlower) {
+            ctx.fillStyle = t.flowerColor;
+            ctx.beginPath();
+            ctx.arc(t.x + t.r * 0.3 + swayX, t.y + t.r * 0.18 + swayY, 6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 3) 현재 앵무새 비행 서식지 가이드 링 (플레이 중)
+        if (phase === 'PLAYING' && parrotMission.zones[parrotMission.currentZoneIdx]) {
+          const z = parrotMission.zones[parrotMission.currentZoneIdx];
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 202, 58, 0.32)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([10, 8]);
+          ctx.beginPath();
+          ctx.ellipse(z.x, z.y, z.rx + 28, z.ry + 28, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = 'rgba(10, 32, 22, 0.72)';
+          drawRoundedRect(z.x - 84, z.y - z.ry - 56, 168, 26, 13);
+          ctx.fill();
+          ctx.fillStyle = '#ffe082';
+          ctx.font = '800 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`📍 ${z.name}`, z.x, z.y - z.ry - 43);
+          ctx.restore();
+        }
+
+        // 4) 완료된 미션 영역 원들 (미션 수행 완료 표시!)
+        for (const cz of parrotMission.completedZones) {
+          const fade = Math.max(0.35, 1 - cz.age * 0.08);
+          ctx.save();
+          ctx.globalAlpha = fade;
+
+          // 완료 원형 구역 채우기 + 테두리
+          ctx.fillStyle = 'rgba(56, 229, 157, 0.16)';
+          ctx.beginPath();
+          ctx.arc(cz.x, cz.y, PARROT_DETECT_RADIUS * 0.88, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = '#52ffb5';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(cz.x, cz.y, PARROT_DETECT_RADIUS * 0.88, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // 미션 수행 완료 배지
+          ctx.fillStyle = 'rgba(6, 36, 24, 0.9)';
+          drawRoundedRect(cz.x - 76, cz.y - 16, 152, 32, 16);
+          ctx.fill();
+          ctx.strokeStyle = '#52ffb5';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#8fffd0';
+          ctx.font = '900 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`✓ 미션 수행 완료 #${cz.num}`, cz.x, cz.y);
+          ctx.restore();
+        }
+
+        const p = parrotMission.parrot;
+        const d = parrotMission.drone;
+
+        // 5) 앵무새 비행 궤적
+        if (p.trail.length > 1) {
+          ctx.save();
+          for (let i = 1; i < p.trail.length; i++) {
+            const a = i / p.trail.length;
+            ctx.strokeStyle = `rgba(255, 209, 102, ${a * 0.45})`;
+            ctx.lineWidth = 2 + a * 3;
+            ctx.beginPath();
+            ctx.moveTo(p.trail[i - 1].x, p.trail[i - 1].y);
+            ctx.lineTo(p.trail[i].x, p.trail[i].y);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 6) 드론 비행 궤적
+        if (d.trail.length > 1) {
+          ctx.save();
+          for (let i = 1; i < d.trail.length; i++) {
+            const a = i / d.trail.length;
+            ctx.strokeStyle = `rgba(56, 217, 255, ${a * 0.45})`;
+            ctx.lineWidth = 2 + a * 2.5;
+            ctx.beginPath();
+            ctx.moveTo(d.trail[i - 1].x, d.trail[i - 1].y);
+            ctx.lineTo(d.trail[i].x, d.trail[i].y);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 7) 앵무새 주변 실시간 조사 영역 원 & AI 이동 방향 벡터!
+        if (phase === 'PLAYING' && p.state === 'ORBIT') {
+          const dist = Math.hypot(d.x - p.x, d.y - p.y);
+          const inRange = dist <= PARROT_DETECT_RADIUS;
+
+          // 감지 기준 점선 원
+          ctx.save();
+          ctx.strokeStyle = inRange ? 'rgba(82, 255, 181, 0.7)' : 'rgba(255, 255, 255, 0.28)';
+          ctx.lineWidth = inRange ? 2.5 : 1.8;
+          ctx.setLineDash([7, 6]);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, PARROT_DETECT_RADIUS, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 드론 접근 시 그려지는 영역 원 프로그레스 아크!
+          if (parrotMission.scanProgress > 0.01) {
+            ctx.fillStyle = `rgba(56, 229, 157, ${0.12 + parrotMission.scanProgress * 0.14})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, PARROT_DETECT_RADIUS, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#38e59d';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(
+              p.x,
+              p.y,
+              PARROT_DETECT_RADIUS,
+              -Math.PI / 2,
+              -Math.PI / 2 + Math.PI * 2 * parrotMission.scanProgress
+            );
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 14px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(
+              `⭕ 영역 원 기록 중... ${Math.round(parrotMission.scanProgress * 100)}%`,
+              p.x,
+              p.y - PARROT_DETECT_RADIUS - 14
+            );
+          }
+          ctx.restore();
+        } else if (phase === 'AI_AUTO_RUN' || phase === 'GAME_OVER') {
+          // AI 자동 추적: 앵무새 이동 방향 화살표 + 드론 예측 추적선 + AI 영역 원!
+          ctx.save();
+
+          // 앵무새 이동 방향 벡터 화살표 (노랑/주황)
+          const pSpd = Math.hypot(p.vx, p.vy);
+          if (pSpd > 10) {
+            const nx = p.vx / pSpd;
+            const ny = p.vy / pSpd;
+            const arrowLen = 78;
+            const ex = p.x + nx * arrowLen;
+            const ey = p.y + ny * arrowLen;
+            ctx.strokeStyle = '#ffca3a';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
+            ctx.fillStyle = '#ffca3a';
+            ctx.beginPath();
+            ctx.moveTo(ex, ey);
+            ctx.lineTo(ex - nx * 13 - ny * 7, ey - ny * 13 + nx * 7);
+            ctx.lineTo(ex - nx * 13 + ny * 7, ey - ny * 13 - nx * 7);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // 드론 → 앵무새 예측 지점 연결선
+          ctx.strokeStyle = 'rgba(56, 217, 255, 0.75)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(d.leadX, d.leadY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // AI 자동 추적 영역 원
+          const pulse = Math.sin(animTime * 6) * 5;
+          ctx.fillStyle = 'rgba(56, 217, 255, 0.14)';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, PARROT_DETECT_RADIUS * 0.92 + pulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#38d9ff';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, PARROT_DETECT_RADIUS * 0.92 + pulse, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(6, 36, 52, 0.88)';
+          drawRoundedRect(p.x - 95, p.y - PARROT_DETECT_RADIUS - 32, 190, 26, 13);
+          ctx.fill();
+          ctx.fillStyle = '#70eaff';
+          ctx.font = '900 12.5px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🤖 AI 이동 방향 자동 추적 중!', p.x, p.y - PARROT_DETECT_RADIUS - 19);
+          ctx.restore();
+        }
+
+        // 마우스/터치 드래그 목표선 (플레이 중)
+        if (phase === 'PLAYING' && dronePointer.active) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(112, 234, 255, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(dronePointer.x, dronePointer.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(112, 234, 255, 0.65)';
+          ctx.beginPath();
+          ctx.arc(dronePointer.x, dronePointer.y, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 7-B) 미션 2: 랜덤 출현 밀렵꾼 + 드론 접근 동심원 + 보호 성공 파동
+        const po = parrotMission.poacher;
+        for (const ring of po.defeatRings) {
+          const prog = 1 - ring.life / ring.maxLife;
+          const alpha = Math.max(0, ring.life / ring.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          for (let k = 0; k < 3; k++) {
+            const rad = 32 + prog * 95 + k * 24;
+            ctx.strokeStyle = k === 0 ? '#52ffb5' : '#38d9ff';
+            ctx.lineWidth = 3.6 - k * 0.8;
+            ctx.beginPath();
+            ctx.arc(ring.x, ring.y, rad, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(6, 36, 24, 0.92)';
+          drawRoundedRect(ring.x - 98, ring.y - 18 - prog * 26, 196, 34, 15);
+          ctx.fill();
+          ctx.strokeStyle = '#52ffb5';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = '#9effd5';
+          ctx.font = '900 13.5px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(ring.label, ring.x, ring.y - 1 - prog * 26);
+          ctx.restore();
+        }
+
+        if (po.active) {
+          const distDP = Math.hypot(d.x - po.x, d.y - po.y);
+          const nearDrone = distDP <= 170;
+          ctx.save();
+          if (nearDrone) {
+            // 드론이 밀렵꾼 근처로 가면 동심원 생성!
+            for (let k = 0; k < 3; k++) {
+              const pulse = (animTime * 2.2 + k * 0.33) % 1;
+              const rad = 34 + pulse * 68;
+              ctx.strokeStyle = `rgba(56, 229, 157, ${(1 - pulse) * 0.9})`;
+              ctx.lineWidth = 3.5;
+              ctx.beginPath();
+              ctx.arc(po.x, po.y, rad, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.fillStyle = 'rgba(56, 229, 157, 0.16)';
+            ctx.beginPath();
+            ctx.arc(po.x, po.y, 58, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#52ffb5';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.arc(po.x, po.y, 58, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.strokeStyle = 'rgba(255, 89, 94, 0.7)';
+            ctx.lineWidth = 2.4;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath();
+            ctx.arc(po.x, po.y, 54 + Math.sin(animTime * 6) * 4, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          ctx.restore();
+
+          drawPoacherCharacter(po.x, po.y, 82, po.facing, po.walkPhase, '밀렵꾼');
+        }
+
+        // 8) 열대 앵무새 (금강앵무) 렌더링
+        drawTropicalParrot(p);
+
+        // 9) 가속도 물리 드론 렌더링
+        drawTrackingDrone(d);
+
+        // 10) 파티클
+        for (const pt of parrotMission.particles) {
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      function drawTropicalParrot(p) {
+        const flap = Math.sin(p.wingPhase);
+        const wingSpan = 26 + flap * 16;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+
+        // 밀렵꾼과 닿았을 때 열대 앵무새 비상 점등 효과!
+        if (phase === 'MISSION_FAIL') {
+          const blinkOn = Math.sin(animTime * 22) > 0;
+          const glow = ctx.createRadialGradient(0, 0, 10, 0, 0, 76);
+          glow.addColorStop(0, blinkOn ? 'rgba(255, 77, 79, 0.78)' : 'rgba(255, 202, 58, 0.72)');
+          glow.addColorStop(1, 'rgba(255, 77, 79, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, 76, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = blinkOn ? '#ff4d4f' : '#ffca3a';
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, blinkOn ? 54 : 44, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = blinkOn ? '#ff4d4f' : '#ffca3a';
+          drawRoundedRect(-44, -68, 88, 24, 10);
+          ctx.fill();
+          ctx.fillStyle = blinkOn ? '#ffffff' : '#1b1400';
+          ctx.font = '900 12.5px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('⚠️ 위험!', 0, -56);
+        }
+
+        // 지면 그림자
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(12, 26, 20, 10, p.angle, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.rotate(p.angle);
+
+        // 긴 파란·노란 꼬리 깃털
+        ctx.fillStyle = '#1d8cf8';
+        ctx.beginPath();
+        ctx.moveTo(-12, 0);
+        ctx.lineTo(-42, -7);
+        ctx.lineTo(-34, 0);
+        ctx.lineTo(-42, 7);
+        ctx.closePath();
+        ctx.fill();
+
+        // 양쪽 펄럭이는 날개 (빨강 → 노랑 → 코발트 블루 그라데이션 느낌)
+        ctx.fillStyle = '#ff4d4f';
+        ctx.beginPath();
+        ctx.moveTo(6, -3);
+        ctx.quadraticCurveTo(-4, -wingSpan, -18, -wingSpan * 0.72);
+        ctx.lineTo(-10, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(6, 3);
+        ctx.quadraticCurveTo(-4, wingSpan, -18, wingSpan * 0.72);
+        ctx.lineTo(-10, 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // 노랑·파랑 날개 포인트
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.ellipse(-6, -wingSpan * 0.45, 9, 4.5, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(-6, wingSpan * 0.45, 9, 4.5, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#1e90ff';
+        ctx.beginPath();
+        ctx.ellipse(-13, -wingSpan * 0.62, 7, 3.5, -0.45, 0, Math.PI * 2);
+        ctx.ellipse(-13, wingSpan * 0.62, 7, 3.5, 0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 빨간 몸통 & 머리
+        ctx.fillStyle = '#e63946';
+        ctx.beginPath();
+        ctx.ellipse(2, 0, 17, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 흰 얼굴 패치 & 눈
+        ctx.fillStyle = '#fff9eb';
+        ctx.beginPath();
+        ctx.arc(13, -3.5, 4.2, 0, Math.PI * 2);
+        ctx.arc(13, 3.5, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#111111';
+        ctx.beginPath();
+        ctx.arc(14.5, -3.5, 1.8, 0, Math.PI * 2);
+        ctx.arc(14.5, 3.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 부리
+        ctx.fillStyle = '#ffb703';
+        ctx.beginPath();
+        ctx.moveTo(18, -4);
+        ctx.lineTo(27, 0);
+        ctx.lineTo(18, 4);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawTrackingDrone(d) {
+        const isAI = phase === 'AI_AUTO_RUN' || phase === 'GAME_OVER';
+        ctx.save();
+        ctx.translate(d.x, d.y);
+
+        // 드론 고도 그림자 (기울기에 따라 살짝 이동)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(14 - d.tiltX * 10, 24 - d.tiltY * 10, 26, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 가속도 추력 방향 표시 화살표 (가속할 때만 은은하게 표시!)
+        if (d.thrustMag > 0.12) {
+          const ang = Math.atan2(d.ay, d.ax);
+          const len = 32 + d.thrustMag * 28;
+          ctx.save();
+          ctx.rotate(ang);
+          ctx.strokeStyle = isAI ? 'rgba(56, 217, 255, 0.85)' : 'rgba(255, 202, 58, 0.85)';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(18, 0);
+          ctx.lineTo(len, 0);
+          ctx.stroke();
+          ctx.fillStyle = isAI ? '#38d9ff' : '#ffca3a';
+          ctx.beginPath();
+          ctx.moveTo(len + 7, 0);
+          ctx.lineTo(len - 4, -6);
+          ctx.lineTo(len - 4, 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 기체 기울기 적용
+        ctx.translate(d.tiltX * 7, d.tiltY * 7);
+
+        // X자 카본 드론 프레임 암
+        const arm = 23;
+        ctx.strokeStyle = '#243b4a';
+        ctx.lineWidth = 6.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-arm, -arm);
+        ctx.lineTo(arm, arm);
+        ctx.moveTo(arm, -arm);
+        ctx.lineTo(-arm, arm);
+        ctx.stroke();
+
+        // 4개 프로펠러 로터 (가속도에 따라 회전 속도 & 바람 링 강도 증가!)
+        const rotors = [
+          { x: -arm, y: -arm, dir: 1 },
+          { x: arm, y: -arm, dir: -1 },
+          { x: -arm, y: arm, dir: -1 },
+          { x: arm, y: arm, dir: 1 },
+        ];
+        for (const r of rotors) {
+          ctx.save();
+          ctx.translate(r.x, r.y);
+          // 프로펠러 회전 블러 원
+          ctx.fillStyle = isAI
+            ? `rgba(56, 217, 255, ${0.18 + d.thrustMag * 0.22})`
+            : `rgba(180, 245, 255, ${0.16 + d.thrustMag * 0.22})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, 14 + d.thrustMag * 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = isAI ? '#5ef0ff' : '#e6fbff';
+          ctx.lineWidth = 2.4;
+          ctx.rotate(d.propAngle * r.dir);
+          ctx.beginPath();
+          ctx.moveTo(-12, 0);
+          ctx.lineTo(12, 0);
+          ctx.moveTo(0, -12);
+          ctx.lineTo(0, 12);
+          ctx.stroke();
+
+          ctx.fillStyle = '#0f2836';
+          ctx.beginPath();
+          ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 드론 중앙 본체
+        ctx.fillStyle = '#f2fbff';
+        ctx.strokeStyle = isAI ? '#38d9ff' : '#38e59d';
+        ctx.lineWidth = 2.8;
+        drawRoundedRect(-15, -13, 30, 26, 9);
+        ctx.fill();
+        ctx.stroke();
+
+        // AI 카메라 코어 LED
+        ctx.fillStyle = isAI ? '#38d9ff' : '#ffca3a';
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 12-D. 버튼 이벤트 연결
+      // ============================================================
+      dialogueBox.addEventListener('click', (e) => {
+        if (e.target === dialogueNextBtn) return;
+        sfx.ensure();
+        advanceIntroScene();
+      });
+
+      dialogueNextBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sfx.ensure();
+        advanceIntroScene();
+      });
+
+      introSkipBtn.addEventListener('click', () => {
+        sfx.ensure();
+        if (introMode === 'PARROT') startParrotMission();
+        else startNewGame();
+      });
+
+      storyBtn.addEventListener('click', () => {
+        sfx.ensure();
+        openIntroStory(currentMission);
+      });
+
+      tabPanther.addEventListener('click', () => {
+        sfx.ensure();
+        openIntroStory('PANTHER');
+      });
+
+      tabParrot.addEventListener('click', () => {
+        sfx.ensure();
+        openIntroStory('PARROT');
+      });
+
+      modalActionBtn.addEventListener('click', () => {
+        sfx.ensure();
+        if (modalPrimaryAction) modalPrimaryAction();
+        else startNewGame();
+      });
+
+      modalSecondaryBtn.addEventListener('click', () => {
+        sfx.ensure();
+        if (modalSecondaryAction) modalSecondaryAction();
+      });
+
+      modalThirdBtn.addEventListener('click', () => {
+        sfx.ensure();
+        if (modalThirdAction) modalThirdAction();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        if (currentMission === 'PARROT') startParrotMission();
+        else startNewGame();
+      });
+
+      soundBtn.addEventListener('click', () => {
+        sfx.enabled = !sfx.enabled;
+        soundBtn.textContent = sfx.enabled ? '🔊 소리 ON' : '🔇 소리 OFF';
+        if (sfx.enabled) sfx.arrowClick();
+      });
+
+      speedBtn.addEventListener('click', () => {
+        if (speedMode === 'normal') {
+          speedMode = 'slow';
+          speedBtn.textContent = '🐌 속도: 느리게';
+        } else if (speedMode === 'slow') {
+          speedMode = 'fast';
+          speedBtn.textContent = '⚡ 속도: 빠르게';
+        } else {
+          speedMode = 'normal';
+          speedBtn.textContent = '🐢 속도: 보통';
+        }
+      });
+
+      // ============================================================
+      // 13. 초기화 & 메인 루프 시작
+      // ============================================================
+      roundScenarios = generateRoundScenarios();
+      applyScenario(roundScenarios[0]);
+      spawnPantherAt(roundScenarios[0].spawn, 'normal');
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      updateMissionChromeUI();
+      updateSlotsUI();
+      updateScenarioIndicators();
+      openIntroStory('PANTHER');
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        if (currentMission === 'PARROT') {
+          updateParrotMission(dt);
+        } else {
+          update(dt);
+        }
+        updateIntro(dt);
+        render();
+        drawIntroScene();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
